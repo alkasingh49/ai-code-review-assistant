@@ -26,3 +26,21 @@ class GitDiffReviewResponse(BaseModel):
     total_files: int
     total_added_lines: int
     total_deleted_lines: int
+
+
+class SecurityReviewRequest(BaseModel):
+    source_code: str = Field(min_length=1, max_length=50000)
+
+
+class SecurityFinding(BaseModel):
+    rule_id: str
+    severity: str
+    confidence: str
+    message: str
+    line: int | None = None
+    cwe: dict
+
+
+class SecurityReviewResponse(BaseModel):
+    findings: list[SecurityFinding]
+    total_findings: int

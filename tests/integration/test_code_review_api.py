@@ -131,3 +131,37 @@ def test_git_diff_empty_text_returns_422(test_client):
     headers = get_auth_headers(test_client)
     response = test_client.post("/api/v1/code-reviews/diff", headers=headers, json={"diff_text": ""})
     assert response.status_code == 422
+
+
+
+def test_security_review_without_token_returns_401(test_client):
+    response = test_client.post(
+        "/api/v1/code-reviews/security",
+        json={"source_code": "print(1)"},
+    )
+    assert response.status_code == 401
+
+
+def test_security_review_detects_bandit_findings(test_client):
+    headers = get_auth_headers(test_client)
+    response = test_client.post(
+        "/api/v1/code-reviews/security",
+        headers=headers,
+        json={"source_code": "import subprocess\nsubprocess.call(input())"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total_findings"] >= 1
+    assert any(item["rule_id"] == "B603" for item in data["findings"])
+
+
+def test_security_review_clean_code_returns_no_findings(test_client):
+    headers = get_auth_headers(test_client)
+    response = test_client.post(
+        "/api/v1/code-reviews/security",
+        headers=headers,
+        json={"source_code": "def add(a, b):\n    return a + b"},
+    )
+    assert response.status_code == 200
+    assert response.json()["findings"] == []
+    assert response.json()["total_findings"] == 0

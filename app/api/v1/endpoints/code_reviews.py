@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 
+from app.analyzers.bandit_analyzer import analyze_security
 from app.analyzers.git_diff_analyzer import parse_git_diff
 from app.analyzers.python_ast_analyzer import analyze_python_code
 from app.core.security import get_current_user
@@ -10,6 +11,9 @@ from app.schemas.code_review import (
     CodeReviewResponse,
     GitDiffReviewRequest,
     GitDiffReviewResponse,
+    SecurityFinding,
+    SecurityReviewRequest,
+    SecurityReviewResponse,
 )
 
 router = APIRouter()
@@ -39,4 +43,17 @@ def review_git_diff(
         total_files=len(files),
         total_added_lines=sum(len(item["added_lines"]) for item in files),
         total_deleted_lines=sum(len(item["deleted_lines"]) for item in files),
+    )
+
+
+@router.post("/security", response_model=SecurityReviewResponse)
+def review_code_security(
+    request: SecurityReviewRequest,
+    current_user: User = Depends(get_current_user),
+):
+    findings = analyze_security(request.source_code)
+
+    return SecurityReviewResponse(
+        findings=[SecurityFinding(**finding) for finding in findings],
+        total_findings=len(findings),
     )
