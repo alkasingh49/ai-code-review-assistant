@@ -1,28 +1,35 @@
 # AI Code Review Assistant
 
-An AI-powered code review platform backend built with Python and FastAPI.
+A Python-based code review platform built with FastAPI. It provides secure user authentication and a REST API for analyzing Python source code using static AST analysis.
 
-The current implementation provides secure user authentication,
-JWT-based authorization, PostgreSQL integration, and automated testing.
+The current implementation focuses on secure API access, deterministic code analysis, and automated testing. AI-powered reviews and GitHub integration are planned enhancements.
 
 ## Current Features
 
 - User registration with email validation.
 - Secure password hashing using Argon2.
-- JWT-based login and authentication.
+- JWT-based authentication and authorization.
 - Protected user profile endpoint.
+- Protected Python code review API.
+- Python AST-based static code analysis.
+- Syntax error detection.
+- Unused import detection.
+- Missing function docstring detection.
+- Broad exception handling detection.
+- Structured findings with severity and line numbers.
+- Source code input validation.
 - SQLAlchemy database integration.
-- PostgreSQL support.
-- Alembic database migrations.
+- PostgreSQL support and Alembic migrations.
 - Environment-based configuration.
-- Unit and integration testing.
-- Ruff linting and formatting.
+- Unit and integration tests.
+- Ruff linting.
 
 ## Technology Stack
 
 - Python 3.12
 - FastAPI
 - Pydantic
+- Python AST
 - PostgreSQL
 - SQLAlchemy
 - Alembic
@@ -36,15 +43,25 @@ JWT-based authorization, PostgreSQL integration, and automated testing.
 
 ```text
 app/
-├── api/v1/endpoints/
-├── core/
-├── db/models/
-├── schemas/
-├── services/
 ├── ai/
 ├── analyzers/
-├── integrations/github/
-└── tasks/
+│   └── python_ast_analyzer.py
+├── api/
+│   └── v1/
+│       └── endpoints/
+│           ├── auth.py
+│           ├── code_reviews.py
+│           ├── health.py
+│           └── users.py
+├── core/
+├── db/
+│   └── models/
+├── integrations/
+│   └── github/
+├── schemas/
+├── services/
+├── tasks/
+└── utils/
 tests/
 ├── unit/
 └── integration/
@@ -60,51 +77,76 @@ README.md
 |---|---|---|
 | GET | `/` | Welcome message |
 | GET | `/api/v1/health` | Health check |
-| POST | `/api/v1/auth/register` | Register a user |
-| POST | `/api/v1/auth/login` | User login |
+| POST | `/api/v1/auth/register` | Register user |
+| POST | `/api/v1/auth/login` | Login and receive JWT |
 | GET | `/api/v1/users/me` | Authenticated profile |
+| POST | `/api/v1/code-reviews/` | Analyze Python code |
 
-## Prerequisites
+## Code Review Features
 
-- Python 3.12+
-- PostgreSQL
+- Python syntax error detection.
+- Unused import detection.
+- Missing function docstring detection.
+- Broad exception handling detection.
+- Structured findings with severity and line numbers.
+
+The code review endpoint requires JWT bearer authentication.
+
 
 ## Installation
 
-Clone the repository:
+Prerequisites:
+- Python 3.12+
+- PostgreSQL
+
+Clone repository:
 
 ```bash
 git clone https://github.com/alkasingh49/ai-code-review-assistant.git
 cd ai-code-review-assistant
-
 ```
 
-Create and activate a virtual environment:
+Create virtual environment:
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 ```
 
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
 ## Environment Configuration
 
-Copy the example environment file:
+Create a local environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-Update `.env` with your PostgreSQL credentials and a secure JWT secret. Never commit `.env` or share secret values.
+Configure the following variables in `.env`:
+
+| Variable | Description |
+|---|---|
+| `DB_USER` | PostgreSQL username |
+| `DB_PASSWORD` | PostgreSQL password |
+| `DB_HOST` | Database host |
+| `DB_PORT` | PostgreSQL port |
+| `DB_NAME` | Database name |
+| `JWT_SECRET_KEY` | Secret key used for JWT signing |
+| `OPENAI_API_KEY` | Optional; for future AI integration |
+| `GITHUB_TOKEN` | Optional; for future GitHub integration |
+| `REDIS_URL` | Redis connection URL |
+
+Never commit your `.env` file or real credentials to Git.
+
+
+## Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
 
 ## Database Migration
 
-Apply database migrations:
+Make sure PostgreSQL is running and `.env` contains valid database credentials. Apply migrations:
 
 ```bash
 alembic upgrade head
@@ -118,18 +160,17 @@ Start the FastAPI development server:
 uvicorn app.main:app --reload
 ```
 
-API base URL: http://127.0.0.1:8000
+Open the API documentation in your browser:
 
-Swagger documentation: http://127.0.0.1:8000/docs
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
 
-ReDoc documentation: http://127.0.0.1:8000/redoc
+## Run Tests
 
-## Testing
-
-Run all tests:
+Run the complete test suite:
 
 ```bash
-pytest -v
+pytest
 ```
 
 Run tests with coverage:
@@ -138,42 +179,38 @@ Run tests with coverage:
 pytest --cov=app --cov-report=term-missing
 ```
 
-Current test results: 23 tests passing with 100% application line coverage.
-
-## Code Quality
-
 Run Ruff linting:
 
 ```bash
 ruff check .
 ```
 
-Format Python files:
 
-```bash
-ruff format .
-```
+## Test Results
+
+Latest verified test run:
+
+- **34 tests passed**
+- **100% code coverage** (219 statements)
+- **Ruff:** All checks passed
+
 
 ## Roadmap
 
-The following features are planned and are not yet implemented:
+Planned enhancements:
 
-- Code submission and Git diff parsing.
-- Advanced static-analysis integration using Bandit and other analyzers.
-- Python AST-based code analysis.
+- Git diff analysis.
+- Integration with Bandit and other static analysis tools.
 - AI-powered code review.
-- Structured review findings and severity classification.
 - Code quality scoring.
-- Background processing using Celery and Redis.
+- Background processing with Celery and Redis.
 - GitHub Pull Request integration.
-- Docker deployment and CI/CD automation.
+- Docker and CI/CD support.
+
+These features are planned and are not part of the current implementation.
 
 ## Author
 
-Alka Singh
+**Alka Singh**
 
 GitHub: https://github.com/alkasingh49
-
----
-
-This project is under active development.
