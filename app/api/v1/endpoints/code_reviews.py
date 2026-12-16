@@ -1,11 +1,19 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import ValidationError
 
+from app.ai.code_explainer import (
+    AIConfigurationError,
+    AIServiceError,
+    explain_code_findings,
+)
 from app.analyzers.bandit_analyzer import analyze_security
 from app.analyzers.git_diff_analyzer import parse_git_diff
 from app.analyzers.python_ast_analyzer import analyze_python_code
 from app.core.security import get_current_user
 from app.db.models.user import User
 from app.schemas.code_review import (
+    AIExplanationRequest,
+    AIExplanationResponse,
     CodeFinding,
     CodeReviewRequest,
     CodeReviewResponse,
@@ -57,3 +65,19 @@ def review_code_security(
         findings=[SecurityFinding(**finding) for finding in findings],
         total_findings=len(findings),
     )
+
+
+@router.post("/explain", response_model=AIExplanationResponse)
+def explain_review_findings(
+    request: AIExplanationRequest,
+    current_user: User = Depends(get_current_user),
+):
+    try:
+        result = explain_code_findings(request.findings)
+        return AIExplanationResponse(**result)
+    except AIConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except AIServiceError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(status_code=502, detail="AI returned an invalid response structure") from exc

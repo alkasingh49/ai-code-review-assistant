@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     REDIS_URL: str
 
     OPENAI_API_KEY: str | None = None
+    OPENAI_MODEL: str = "gpt-4o-mini"
     GITHUB_TOKEN: str | None = None
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"

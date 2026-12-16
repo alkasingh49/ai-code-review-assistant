@@ -44,3 +44,18 @@ class SecurityFinding(BaseModel):
 class SecurityReviewResponse(BaseModel):
     findings: list[SecurityFinding]
     total_findings: int
+
+
+class AIExplanationRequest(BaseModel):
+    findings: list[dict] = Field(min_length=1, max_length=100)
+
+
+class AIExplanation(BaseModel):
+    rule_id: str
+    explanation: str
+    risk: str
+    suggestion: str
+
+
+class AIExplanationResponse(BaseModel):
+    explanations: list[AIExplanation]

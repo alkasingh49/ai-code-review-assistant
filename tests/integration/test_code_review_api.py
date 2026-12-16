@@ -165,3 +165,44 @@ def test_security_review_clean_code_returns_no_findings(test_client):
     assert response.status_code == 200
     assert response.json()["findings"] == []
     assert response.json()["total_findings"] == 0
+
+
+def test_ai_explanation_without_token_returns_401(test_client):
+    response = test_client.post("/api/v1/code-reviews/explain", json={"findings": [{"rule_id": "B603"}]})
+    assert response.status_code == 401
+
+
+def test_ai_explanation_without_api_key_returns_503(test_client):
+    headers = get_auth_headers(test_client)
+    response = test_client.post("/api/v1/code-reviews/explain", headers=headers, json={"findings": [{"rule_id": "B603"}]})
+    assert response.status_code == 503
+
+
+def test_ai_explanation_success_with_mock(test_client, monkeypatch):
+    headers = get_auth_headers(test_client)
+    expected = {"explanations": [{"rule_id": "B603", "explanation": "Review subprocess input handling", "risk": "Potential command injection", "suggestion": "Validate input before use"}]}
+    monkeypatch.setattr("app.api.v1.endpoints.code_reviews.explain_code_findings", lambda findings: expected)
+    response = test_client.post("/api/v1/code-reviews/explain", headers=headers, json={"findings": [{"rule_id": "B603"}]})
+    assert response.status_code == 200
+    assert response.json() == expected
+
+
+def test_ai_explanation_invalid_response_returns_502(test_client, monkeypatch):
+    headers = get_auth_headers(test_client)
+
+    def invalid_response(findings):
+        return {"explanations": [{"rule_id": "B603"}]}
+
+    monkeypatch.setattr(
+        "app.api.v1.endpoints.code_reviews.explain_code_findings",
+        invalid_response,
+    )
+
+    response = test_client.post(
+        "/api/v1/code-reviews/explain",
+        headers=headers,
+        json={"findings": [{"rule_id": "B603"}]},
+    )
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == "AI returned an invalid response structure"
