@@ -96,3 +96,38 @@ def test_code_review_syntax_error(test_client):
 
     assert response.status_code == 200
     assert response.json()["findings"][0]["rule"] == "syntax-error"
+
+
+
+def test_git_diff_without_token_returns_401(test_client):
+    response = test_client.post("/api/v1/code-reviews/diff", json={"diff_text": "sample diff"})
+    assert response.status_code == 401
+
+
+def test_git_diff_review_success(test_client):
+    headers = get_auth_headers(test_client)
+    diff = "diff --git a/demo.py b/demo.py\n--- a/demo.py\n+++ b/demo.py\n@@ -1 +1,2 @@\n print(1)\n+print(2)\n"
+    response = test_client.post("/api/v1/code-reviews/diff", headers=headers, json={"diff_text": diff})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total_files"] == 1
+    assert data["total_added_lines"] == 1
+    assert data["total_deleted_lines"] == 0
+    assert data["files"][0]["file_path"] == "demo.py"
+
+
+def test_git_diff_multiple_files(test_client):
+    headers = get_auth_headers(test_client)
+    diff = "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1,2 @@\n x = 1\n+y = 2\ndiff --git a/b.py b/b.py\n--- a/b.py\n+++ b/b.py\n@@ -1 +1 @@\n-old = 1\n+new = 2\n"
+    response = test_client.post("/api/v1/code-reviews/diff", headers=headers, json={"diff_text": diff})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total_files"] == 2
+    assert data["total_added_lines"] == 2
+    assert data["total_deleted_lines"] == 1
+
+
+def test_git_diff_empty_text_returns_422(test_client):
+    headers = get_auth_headers(test_client)
+    response = test_client.post("/api/v1/code-reviews/diff", headers=headers, json={"diff_text": ""})
+    assert response.status_code == 422

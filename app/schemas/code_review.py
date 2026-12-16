@@ -15,3 +15,14 @@ class CodeFinding(BaseModel):
 class CodeReviewResponse(BaseModel):
     findings: list[CodeFinding]
     total_findings: int
+
+
+class GitDiffReviewRequest(BaseModel):
+    diff_text: str = Field(min_length=1, max_length=200000)
+
+
+class GitDiffReviewResponse(BaseModel):
+    files: list[dict]
+    total_files: int
+    total_added_lines: int
+    total_deleted_lines: int
