@@ -11,6 +11,7 @@ from app.analyzers.git_diff_analyzer import parse_git_diff
 from app.analyzers.python_ast_analyzer import analyze_python_code
 from app.core.security import get_current_user
 from app.db.models.user import User
+from app.integrations.github.client import GitHubAPIError
 from app.schemas.code_review import (
     AIExplanationRequest,
     AIExplanationResponse,
@@ -19,10 +20,13 @@ from app.schemas.code_review import (
     CodeReviewResponse,
     GitDiffReviewRequest,
     GitDiffReviewResponse,
+    GitHubPRReviewRequest,
+    GitHubPRReviewResponse,
     SecurityFinding,
     SecurityReviewRequest,
     SecurityReviewResponse,
 )
+from app.services.github_pr_review_service import review_github_pull_request
 
 router = APIRouter()
 
@@ -81,3 +85,29 @@ def explain_review_findings(
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     except ValidationError as exc:
         raise HTTPException(status_code=502, detail="AI returned an invalid response structure") from exc
+
+
+@router.post("/github", response_model=GitHubPRReviewResponse)
+def review_github_pr(
+    request: GitHubPRReviewRequest,
+    current_user: User = Depends(get_current_user),
+):
+    try:
+        result = review_github_pull_request(
+            request.owner,
+            request.repo,
+            request.pull_number,
+        )
+        return GitHubPRReviewResponse(**result)
+
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="GitHub integration is not configured",
+        ) from exc
+
+    except GitHubAPIError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=str(exc),
+        ) from exc

@@ -59,3 +59,25 @@ class AIExplanation(BaseModel):
 
 class AIExplanationResponse(BaseModel):
     explanations: list[AIExplanation]
+
+
+class GitHubPRReviewRequest(BaseModel):
+    owner: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9-]+$")
+    repo: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9._-]+$")
+    pull_number: int = Field(gt=0)
+
+
+class GitHubPRFileReview(BaseModel):
+    filename: str
+    status: str
+    findings: list[dict]
+    total_findings: int
+
+
+class GitHubPRReviewResponse(BaseModel):
+    pull_number: int
+    title: str
+    url: str
+    total_files: int
+    total_findings: int
+    files: list[GitHubPRFileReview]

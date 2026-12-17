@@ -1,41 +1,37 @@
+
 # AI Code Review Assistant
 
-A Python-based code review platform built with FastAPI. It provides secure user authentication and a REST API for analyzing Python source code using static AST analysis.
+An AI-powered code review backend built using FastAPI. It analyzes Python source code, detects security vulnerabilities, reviews Git diffs, generates AI-powered explanations, and reviews GitHub Pull Requests.
 
-The current implementation focuses on secure API access, deterministic code analysis, and automated testing. AI-powered reviews and GitHub integration are planned enhancements.
+## Features
 
-## Current Features
-
-- User registration with email validation.
-- Secure password hashing using Argon2.
-- JWT-based authentication and authorization.
-- Protected user profile endpoint.
-- Protected Python code review API.
-- Python AST-based static code analysis.
-- Syntax error detection.
-- Unused import detection.
-- Missing function docstring detection.
-- Broad exception handling detection.
-- Structured findings with severity and line numbers.
-- Source code input validation.
-- SQLAlchemy database integration.
-- PostgreSQL support and Alembic migrations.
-- Environment-based configuration.
-- Unit and integration tests.
-- Ruff linting.
+- JWT-based user authentication
+- Python AST-based static code analysis
+- Security vulnerability detection using Bandit
+- Git diff analysis
+- AI-powered code finding explanations
+- GitHub Pull Request integration
+- Structured API responses using Pydantic
+- PostgreSQL database integration
+- Unit and integration testing
 
 ## Technology Stack
 
 - Python 3.12
 - FastAPI
 - Pydantic
-- Python AST
 - PostgreSQL
 - SQLAlchemy
 - Alembic
+- Python AST
+- Bandit
+- OpenAI API
+- GitHub REST API
+- HTTPX
 - PyJWT
-- pwdlib
+- Argon2
 - Pytest
+- pytest-cov
 - Ruff
 - Uvicorn
 
@@ -45,83 +41,81 @@ The current implementation focuses on secure API access, deterministic code anal
 app/
 ├── ai/
 ├── analyzers/
-│   └── python_ast_analyzer.py
 ├── api/
 │   └── v1/
 │       └── endpoints/
-│           ├── auth.py
-│           ├── code_reviews.py
-│           ├── health.py
-│           └── users.py
 ├── core/
 ├── db/
-│   └── models/
 ├── integrations/
 │   └── github/
 ├── schemas/
 ├── services/
-├── tasks/
-└── utils/
+└── main.py
+
 tests/
 ├── unit/
 └── integration/
-alembic/
-requirements.txt
-.env.example
-README.md
 ```
 
 ## API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/` | Welcome message |
+| GET | `/` | Root endpoint |
 | GET | `/api/v1/health` | Health check |
 | POST | `/api/v1/auth/register` | Register user |
-| POST | `/api/v1/auth/login` | Login and receive JWT |
-| GET | `/api/v1/users/me` | Authenticated profile |
+| POST | `/api/v1/auth/login` | User login |
+| GET | `/api/v1/users/me` | Get current user |
 | POST | `/api/v1/code-reviews/` | Analyze Python code |
+| POST | `/api/v1/code-reviews/diff` | Analyze Git diff |
+| POST | `/api/v1/code-reviews/security` | Security analysis |
+| POST | `/api/v1/code-reviews/explain` | AI finding explanations |
+| POST | `/api/v1/code-reviews/github` | Review GitHub PR |
 
-## Code Review Features
+Protected endpoints require JWT Bearer authentication.
 
-- Python syntax error detection.
-- Unused import detection.
-- Missing function docstring detection.
-- Broad exception handling detection.
-- Structured findings with severity and line numbers.
+## GitHub Pull Request Review
 
-The code review endpoint requires JWT bearer authentication.
+The GitHub integration:
 
+- Fetches Pull Request details.
+- Retrieves changed files.
+- Fetches Python source files from the PR head commit.
+- Runs AST and Bandit analysis.
+- Returns structured findings for each reviewed file.
+
+Example request:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/api/v1/code-reviews/github" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"owner":"test-owner","repo":"test-repo","pull_number":10}'
+```
 
 ## Installation
 
-Prerequisites:
-- Python 3.12+
-- PostgreSQL
-
-Clone repository:
+Clone the repository:
 
 ```bash
 git clone https://github.com/alkasingh49/ai-code-review-assistant.git
 cd ai-code-review-assistant
-```
 
-Create virtual environment:
-
-```bash
 python3 -m venv venv
 source venv/bin/activate
+
+pip install -r requirements.txt
 ```
 
 ## Environment Configuration
 
-Create a local environment file:
+Create your local environment file:
 
 ```bash
 cp .env.example .env
 ```
 
-Configure the following variables in `.env`:
+Configure the following variables:
 
 | Variable | Description |
 |---|---|
@@ -130,23 +124,17 @@ Configure the following variables in `.env`:
 | `DB_HOST` | Database host |
 | `DB_PORT` | PostgreSQL port |
 | `DB_NAME` | Database name |
-| `JWT_SECRET_KEY` | Secret key used for JWT signing |
-| `OPENAI_API_KEY` | Optional; for future AI integration |
-| `GITHUB_TOKEN` | Optional; for future GitHub integration |
+| `JWT_SECRET_KEY` | JWT signing secret |
+| `OPENAI_API_KEY` | OpenAI API key |
+| `OPENAI_MODEL` | OpenAI model name |
+| `GITHUB_TOKEN` | GitHub token for PR access |
 | `REDIS_URL` | Redis connection URL |
 
-Never commit your `.env` file or real credentials to Git.
-
-
-## Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
+Never commit `.env` or real credentials to Git.
 
 ## Database Migration
 
-Make sure PostgreSQL is running and `.env` contains valid database credentials. Apply migrations:
+Make sure PostgreSQL is running and database credentials are configured.
 
 ```bash
 alembic upgrade head
@@ -154,23 +142,21 @@ alembic upgrade head
 
 ## Run the Application
 
-Start the FastAPI development server:
-
 ```bash
 uvicorn app.main:app --reload
 ```
 
-Open the API documentation in your browser:
+API documentation:
 
 - Swagger UI: http://127.0.0.1:8000/docs
 - ReDoc: http://127.0.0.1:8000/redoc
 
-## Run Tests
+## Testing
 
-Run the complete test suite:
+Run all tests:
 
 ```bash
-pytest
+pytest -q
 ```
 
 Run tests with coverage:
@@ -179,38 +165,35 @@ Run tests with coverage:
 pytest --cov=app --cov-report=term-missing
 ```
 
-Run Ruff linting:
+Run code quality checks:
 
 ```bash
 ruff check .
+git diff --check
 ```
 
+## Latest Verified Test Results
 
-## Test Results
+- Tests passed: 68
+- Code coverage: 98%
+- Ruff: Passed
+- Git diff check: Passed
 
-Latest verified test run:
+Three dependency deprecation warnings were reported. They did not cause test failures.
 
-- **34 tests passed**
-- **100% code coverage** (219 statements)
-- **Ruff:** All checks passed
+## Future Improvements
 
-
-## Roadmap
-
-Planned enhancements:
-
-- Git diff analysis.
-- Integration with Bandit and other static analysis tools.
-- AI-powered code review.
-- Code quality scoring.
-- Background processing with Celery and Redis.
-- GitHub Pull Request integration.
-- Docker and CI/CD support.
-
-These features are planned and are not part of the current implementation.
+- Automated GitHub Pull Request review comments
+- Code quality scoring
+- Background task processing with Celery and Redis
+- Docker-based deployment
+- CI/CD pipeline
+- Expanded monitoring and logging
 
 ## Author
 
 **Alka Singh**
 
 GitHub: https://github.com/alkasingh49
+
+Project: https://github.com/alkasingh49/ai-code-review-assistant
