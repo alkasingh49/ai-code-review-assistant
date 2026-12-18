@@ -5,9 +5,14 @@ from sqlalchemy.engine import URL
 class Settings(BaseSettings):
     APP_NAME: str = "AI Code Review Assistant"
     APP_ENV: str = "development"
-    DEBUG: bool = True
+    DEBUG: bool = False
 
     API_V1_PREFIX: str = "/api/v1"
+
+    # Comma-separated frontend origins
+    CORS_ORIGINS: str = (
+        "http://localhost:5173,http://localhost:5174"
+    )
 
     DB_USER: str
     DB_PASSWORD: str
@@ -20,14 +25,24 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str | None = None
     OPENAI_MODEL: str = "gpt-4o-mini"
     GITHUB_TOKEN: str | None = None
+
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+
     model_config = SettingsConfigDict(
         env_file=".env",
         case_sensitive=True,
         extra="ignore",
     )
+
+    @property
+    def allowed_origins(self) -> list[str]:
+        return [
+            origin.strip()
+            for origin in self.CORS_ORIGINS.split(",")
+            if origin.strip()
+        ]
 
     @property
     def DATABASE_URL(self) -> URL:
