@@ -5,6 +5,7 @@ from app.ai.code_explainer import (
     AIConfigurationError,
     AIServiceError,
     explain_code_findings,
+    suggest_code_fix,
 )
 from app.analyzers.bandit_analyzer import analyze_security
 from app.analyzers.git_diff_analyzer import parse_git_diff
@@ -16,6 +17,8 @@ from app.schemas.code_review import (
     AIExplanationRequest,
     AIExplanationResponse,
     CodeFinding,
+    CodeFixRequest,
+    CodeFixResponse,
     CodeReviewRequest,
     CodeReviewResponse,
     GitDiffReviewRequest,
@@ -111,3 +114,18 @@ def review_github_pr(
             status_code=502,
             detail=str(exc),
         ) from exc
+
+
+
+@router.post("/fix", response_model=CodeFixResponse)
+def fix_review_finding(
+    request: CodeFixRequest,
+    current_user: User = Depends(get_current_user),
+):
+    try:
+        result = suggest_code_fix(request.source_code, request.finding)
+        return CodeFixResponse(**result)
+    except AIConfigurationError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except AIServiceError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc

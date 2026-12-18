@@ -81,3 +81,13 @@ class GitHubPRReviewResponse(BaseModel):
     total_files: int
     total_findings: int
     files: list[GitHubPRFileReview]
+
+
+class CodeFixRequest(BaseModel):
+    source_code: str = Field(min_length=1, max_length=50000)
+    finding: dict
+
+
+class CodeFixResponse(BaseModel):
+    suggested_code: str
+    explanation: str

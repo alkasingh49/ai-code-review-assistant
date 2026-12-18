@@ -1,0 +1,344 @@
+import { useState } from "react";
+import {
+  Code2, Play, Loader2, ShieldCheck, AlertTriangle,
+  CheckCircle2, Sparkles, Bug, RotateCcw, FileDown
+} from "lucide-react";
+import {
+  reviewPythonCode,
+  reviewCodeSecurity,
+  explainCodeFindings,
+  fixCodeFinding,
+} from "./services/reviews";
+
+const starterCode = `def calculate_total(items):
+    result = 0
+    for item in items:
+        result = result + item
+    return result
+
+def unused_function():
+    pass`;
+
+function CodeReviewStudio() {
+  const [code, setCode] = useState(starterCode);
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const [fixLoading, setFixLoading] = useState(false);
+  const [fixError, setFixError] = useState("");
+  const [fixResult, setFixResult] = useState(null);
+
+  const analyzeCode = async () => {
+    if (!code.trim()) {
+      setError("Please enter Python code first.");
+      return;
+    }
+
+    if (code.length > 50000) {
+      setError("Code must not exceed 50,000 characters.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setAiError("");
+    setResult(null);
+
+    try {
+      const [astResponse, securityResponse] = await Promise.all([
+        reviewPythonCode(code),
+        reviewCodeSecurity(code),
+      ]);
+
+      const astFindings = (astResponse.findings || []).map((item) => ({
+        rule_id: item.rule,
+        severity: item.severity || "LOW",
+        message: item.message,
+        line: item.line,
+        confidence: "MEDIUM",
+        cwe: {},
+        source: "AST Analyzer",
+      }));
+
+      const securityFindings = (securityResponse.findings || []).map((item) => ({
+        rule_id: item.rule_id,
+        severity: item.severity || "LOW",
+        message: item.message,
+        line: item.line,
+        confidence: item.confidence,
+        cwe: item.cwe || {},
+        source: "Bandit Security",
+      }));
+
+      const findings = [...astFindings, ...securityFindings];
+
+      setResult({
+        findings,
+        astCount: astFindings.length,
+        securityCount: securityFindings.length,
+      });
+
+      if (findings.length > 0) {
+        setAiLoading(true);
+        try {
+          const explanationData = await explainCodeFindings(findings);
+          setResult((previous) => ({
+            ...previous,
+            explanations: explanationData.explanations || [],
+          }));
+        } catch (aiErr) {
+          const aiMessage = aiErr.response?.data?.detail;
+          setAiError(
+            typeof aiMessage === "string" && aiMessage.includes("OPENAI_API_KEY")
+              ? "AI explanations are not configured on the backend. Code analysis is complete; configure the server API key to enable this feature."
+              : aiMessage || "AI explanations are currently unavailable. Analysis results are still available."
+          );
+        } finally {
+          setAiLoading(false);
+        }
+      } else {
+        setResult((previous) => ({ ...previous, explanations: [] }));
+      }
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+        "Code review failed. Check your backend connection and try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const generateFix = async (finding, index) => {
+    setFixLoading(true);
+    setFixError("");
+    setFixResult(null);
+
+    try {
+      const response = await fixCodeFinding(code, {
+        rule_id: finding.rule_id,
+        severity: finding.severity,
+        message: finding.message,
+        line: finding.line,
+        source: finding.source,
+      });
+      setFixResult({
+        findingIndex: index,
+        suggested_code: response.suggested_code,
+        explanation: response.explanation,
+      });
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      setFixError(
+        detail || "Could not generate an offline code fix. Your original code is unchanged."
+      );
+    } finally {
+      setFixLoading(false);
+    }
+  };
+
+  const applySuggestedFix = () => {
+    if (!fixResult) return;
+    setCode(fixResult.suggested_code);
+    setResult(null);
+    setFixResult(null);
+    setFixError("");
+  };
+
+  const resetReview = () => {
+    setCode(starterCode);
+    setResult(null);
+    setError("");
+    setAiError("");
+    setFixError("");
+    setFixResult(null);
+  };
+
+  const getSeverityClass = (severity) =>
+    (severity || "low").toLowerCase();
+
+  return (
+    <div className="page-content code-studio">
+      <section className="welcome-row">
+        <div>
+          <div className="eyebrow"><Sparkles size={15}/> INTELLIGENT CODE ANALYSIS</div>
+          <h2>Code Review Studio</h2>
+          <p>Analyze code quality and security with AI-powered explanations.</p>
+        </div>
+        <span className="beta-tag">MULTI-ENGINE REVIEW</span>
+      </section>
+
+      <section className="studio-engine-row">
+        <div className="studio-engine">
+          <Code2 size={19}/>
+          <div><strong>AST Analyzer</strong><span>Code quality</span></div>
+        </div>
+        <div className="studio-engine">
+          <ShieldCheck size={19}/>
+          <div><strong>Bandit Scanner</strong><span>Security analysis</span></div>
+        </div>
+        <div className="studio-engine">
+          <Sparkles size={19}/>
+          <div><strong>AI Explainer</strong><span>Actionable guidance</span></div>
+        </div>
+      </section>
+
+      <section className="panel studio-editor-panel">
+        <div className="panel-heading">
+          <div>
+            <div className="panel-title-icon"><Code2 size={18}/></div>
+            <div><h3>Python source editor</h3><p>Paste or edit the code you want to review.</p></div>
+          </div>
+          <span className="beta-tag">PYTHON</span>
+        </div>
+
+        <div className="studio-editor-toolbar">
+          <span><i/> main.py</span>
+          <span>{code.length.toLocaleString()} / 50,000 characters</span>
+        </div>
+
+        <textarea
+          className="security-code-input studio-code-input"
+          value={code}
+          onChange={(event) => setCode(event.target.value)}
+          placeholder="Paste your Python code here..."
+          spellCheck="false"
+          aria-label="Python source code"
+        />
+
+        <div className="studio-actions">
+          <button className="review-button" onClick={analyzeCode} disabled={loading}>
+            {loading ? <Loader2 className="studio-spin" size={17}/> : <Play size={17}/>}
+            {loading ? "Analyzing code..." : "Run Complete Code Review"}
+          </button>
+          <button className="studio-reset" onClick={resetReview} disabled={loading}>
+            <RotateCcw size={15}/> Reset
+          </button>
+        </div>
+
+        {error && <p className="review-error" role="alert">{error}</p>}
+      </section>
+
+      {result && (
+        <>
+          <section className="studio-stats">
+            <article className="panel">
+              <span>Total findings</span>
+              <strong>{result.findings.length}</strong>
+            </article>
+            <article className="panel">
+              <span>Code quality</span>
+              <strong>{result.astCount}</strong>
+            </article>
+            <article className="panel">
+              <span>Security issues</span>
+              <strong>{result.securityCount}</strong>
+            </article>
+          </section>
+
+          <section className="panel studio-results">
+            <div className="panel-heading">
+              <div>
+                <div className="panel-title-icon"><Bug size={18}/></div>
+                <div><h3>Review findings</h3><p>Results from the actual AST and Bandit analyzers.</p></div>
+              </div>
+              <div className="studio-report-actions">
+                <span className="beta-tag">{result.findings.length} FOUND</span>
+                <button className="studio-export-button" onClick={() => window.print()}>
+                  <FileDown size={15}/> Export PDF
+                </button>
+              </div>
+            </div>
+
+            {result.findings.length === 0 ? (
+              <div className="activity-empty">
+                <CheckCircle2 size={30}/>
+                <strong>No findings detected</strong>
+                <p>Neither analyzer reported matching issues in this code.</p>
+              </div>
+            ) : result.findings.map((finding, index) => {
+              const explanation = result.explanations?.find(
+                (item) => item.rule_id === finding.rule_id
+              );
+
+              return (
+                <article className="studio-finding" key={`${finding.source}-${finding.rule_id}-${index}`}>
+                  <div className="studio-finding-heading">
+                    <div>
+                      <AlertTriangle size={17}/>
+                      <strong>{finding.rule_id}</strong>
+                    </div>
+                    <span className={`severity-pill ${getSeverityClass(finding.severity)}`}>
+                      {finding.severity}
+                    </span>
+                  </div>
+                  <p>{finding.message}</p>
+                  <div className="studio-finding-meta">
+                    <span>{finding.source}</span>
+                    <span>Line {finding.line ?? "N/A"}</span>
+                    {finding.confidence && <span>Confidence: {finding.confidence}</span>}
+                  </div>
+
+                  <button
+                    className="studio-fix-button"
+                    onClick={() => generateFix(finding, index)}
+                    disabled={fixLoading}
+                  >
+                    {fixLoading ? <Loader2 className="studio-spin" size={15}/> : <Sparkles size={15}/>}
+                    {fixLoading ? "Generating suggestion..." : "Generate Auto-Fix"}
+                  </button>
+
+                  {fixResult?.findingIndex === index && (
+                    <div className="studio-fix-comparison">
+                      <div className="studio-ai-explanation">
+                        <div><Sparkles size={15}/> Suggested improvement</div>
+                        <p>{fixResult.explanation}</p>
+                      </div>
+                      <div className="studio-comparison-grid">
+                        <div>
+                          <strong>Original code</strong>
+                          <pre>{code}</pre>
+                        </div>
+                        <div>
+                          <strong>Suggested code</strong>
+                          <pre>{fixResult.suggested_code}</pre>
+                        </div>
+                      </div>
+                      <button className="studio-apply-button" onClick={applySuggestedFix}>
+                        <CheckCircle2 size={15}/> Apply Fix
+                      </button>
+                      <button className="studio-reset" onClick={() => setFixResult(null)}>
+                        Reject suggestion
+                      </button>
+                    </div>
+                  )}
+
+                  {explanation && (
+                    <div className="studio-ai-explanation">
+                      <div><Sparkles size={15}/> AI Explanation</div>
+                      <p>{explanation.explanation}</p>
+                      <strong>Risk</strong>
+                      <p>{explanation.risk}</p>
+                      <strong>Suggested improvement</strong>
+                      <p>{explanation.suggestion}</p>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+
+            {aiLoading && (
+              <p className="studio-ai-status"><Loader2 className="studio-spin" size={16}/> Generating AI explanations...</p>
+            )}
+            {aiError && <p className="review-error">{aiError}</p>}
+            {fixError && <p className="review-error">{fixError}</p>}
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default CodeReviewStudio;
