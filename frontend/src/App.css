@@ -1620,3 +1620,35 @@
   color: #a3aec2;
   font-size: 11px;
 }
+
+
+.search-error {
+  position: absolute;
+  top: 100%;
+  right: 65px;
+  z-index: 100;
+  max-width: 320px;
+  margin-top: 8px;
+  padding: 9px 12px;
+  border: 1px solid #70434b;
+  border-radius: 8px;
+  background: #2b1922;
+  color: #ffb4bd;
+  font-size: 12px;
+}
+
+
+.search-error {
+  position: absolute;
+  top: 100%;
+  right: 65px;
+  z-index: 100;
+  max-width: 320px;
+  margin-top: 8px;
+  padding: 9px 12px;
+  border: 1px solid #70434b;
+  border-radius: 8px;
+  background: #2b1922;
+  color: #ffb4bd;
+  font-size: 12px;
+}

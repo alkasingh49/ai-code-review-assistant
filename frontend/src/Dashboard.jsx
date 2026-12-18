@@ -41,6 +41,7 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
 
   const [activeNav, setActiveNav] = useState('Overview')
   const [search, setSearch] = useState('')
+  const [searchError, setSearchError] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
   const [showActions, setShowActions] = useState(false)
   const [showNotice, setShowNotice] = useState(true)
@@ -54,18 +55,30 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
 
   const handleSearch = (event) => {
     if (event.key !== 'Enter') return
+
     const query = search.trim().toLowerCase()
     if (!query) return
+    setSearchError('')
+    setSearchError('')
 
-    const pages = [
-      'Overview', 'Code Review', 'Security Analysis',
-      'Code Explorer', 'Settings', 'Help & Support'
+    const keywords = [
+      { page: 'Overview', words: ['overview', 'dashboard', 'home'] },
+      { page: 'Code Review', words: ['review', 'code review', 'pull request', 'pr'] },
+      { page: 'Security Analysis', words: ['security', 'secure', 'vulnerability', 'vulnerabilities'] },
+      { page: 'Code Explorer', words: ['explorer', 'repository', 'repo', 'code'] },
+      { page: 'Settings', words: ['settings', 'profile', 'account', 'name', 'email'] },
+      { page: 'Help & Support', words: ['help', 'support', 'guide', 'documentation'] },
     ]
-    const match = pages.find(page => page.toLowerCase().includes(query))
+
+    const match = keywords.find(item =>
+      item.words.some(word => query === word || query.includes(word))
+    )
 
     if (match) {
-      setActiveNav(match)
+      setActiveNav(match.page)
       setSearch('')
+    } else {
+      setSearchError('No matching page found. Try: review, security, explorer, settings or help.')
     }
   }
 
@@ -203,9 +216,10 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
           <div className="topbar-actions">
             <div className="search-box">
               <Search size={16} />
-              <input value={search} onChange={e => setSearch(e.target.value)} onKeyDown={handleSearch} aria-label="Search dashboard pages and press Enter" placeholder="Search pages, press Enter..." />
+              <input value={search} onChange={e => { setSearch(e.target.value); setSearchError("") }} onKeyDown={handleSearch} aria-label="Search dashboard pages and press Enter" placeholder="Search pages, press Enter..." />
               <kbd>⌘ K</kbd>
             </div>
+            {searchError && <p className="search-error" role="alert">{searchError}</p>}
             <div className="dashboard-popover-wrap">
               <button className="icon-button" aria-label="Notifications" aria-expanded={showNotifications} onClick={() => { setShowNotifications(!showNotifications); setShowActions(false) }}>
                 <Bell size={18} />
