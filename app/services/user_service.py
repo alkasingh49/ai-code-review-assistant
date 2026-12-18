@@ -13,6 +13,7 @@ def create_user(db: Session, user_data: UserCreate) -> User:
         raise ValueError("Email is already registered")
 
     new_user = User(
+        full_name=user_data.full_name.strip(),
         email=user_data.email,
         hashed_password=hash_password(user_data.password),
     )

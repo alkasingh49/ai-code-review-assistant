@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Activity, AlertCircle, Bell, Bug,
   CheckCircle2, ChevronDown, CircleHelp, Code2, FileCode2,
@@ -13,18 +13,31 @@ import SettingsPage from './Settings'
 import HelpSupport from './HelpSupport'
 import CodeReviewStudio from './CodeReviewStudio'
 
-function Dashboard({ user, onLogout }) {
-  const displayName = user?.email
-    ?.split('@')[0]
-    ?.replace(/[._-]+/g, ' ')
-    ?.replace(/\b\w/g, char => char.toUpperCase()) || 'there'
-  const initials = user?.email
-    ?.split('@')[0]
-    ?.split(/[._-]+/)
+function Dashboard({ user, onLogout, onUserUpdate }) {
+  const displayName = user?.full_name?.trim()
+    || user?.email?.split('@')[0]
+    || 'there'
+
+  const initials = displayName
+    .trim()
+    .split(/\\s+/)
     .filter(Boolean)
-    .map(part => part[0].toUpperCase())
     .slice(0, 2)
+    .map(part => part[0].toUpperCase())
     .join('') || 'U'
+
+  const [currentHour, setCurrentHour] = useState(new Date().getHours())
+
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentHour(new Date().getHours()), 60000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const greeting = currentHour < 12
+    ? 'Good morning'
+    : currentHour < 17
+      ? 'Good afternoon'
+      : 'Good evening'
 
   const [activeNav, setActiveNav] = useState('Overview')
   const [search, setSearch] = useState('')
@@ -122,9 +135,9 @@ function Dashboard({ user, onLogout }) {
             aria-label="Toggle workspace details"
             onClick={() => setShowWorkspaceMenu(value => !value)}
           >
-            <div className="workspace-avatar">A</div>
+            <div className="workspace-avatar">{initials}</div>
             <div className="workspace-info">
-              <strong>{user.email?.split('@')[0] || 'My'}'s workspace</strong>
+              <strong>{displayName}'s workspace</strong>
               <span>Personal workspace</span>
             </div>
             <ChevronDown
@@ -178,7 +191,7 @@ function Dashboard({ user, onLogout }) {
           </div>
           <div className="profile">
             <div className="profile-avatar">{initials}</div>
-            <div className="profile-info"><strong>{user.email}</strong><span>Developer</span></div>
+            <div className="profile-info"><strong>{displayName}</strong><span>{user.email}</span></div>
             <button className="profile-logout" onClick={onLogout} aria-label="Log out" title="Log out"><LogOut size={17} /></button>
           </div>
         </div>
@@ -217,7 +230,7 @@ function Dashboard({ user, onLogout }) {
         ) : activeNav === 'Code Explorer' ? (
           <CodeExplorer />
         ) : activeNav === 'Settings' ? (
-          <SettingsPage user={user} onLogout={onLogout} />
+          <SettingsPage user={user} onLogout={onLogout} onUserUpdate={onUserUpdate} />
         ) : activeNav === 'Help & Support' ? (
           <HelpSupport />
         ) : (
@@ -225,7 +238,7 @@ function Dashboard({ user, onLogout }) {
           <section className="welcome-row">
             <div>
               <div className="eyebrow"><span className="live-dot" /> YOUR DEVELOPMENT WORKSPACE</div>
-              <h2>Good afternoon, {displayName} <span className="wave">✦</span></h2>
+              <h2>{greeting}, {displayName} <span className="wave">✦</span></h2>
               <p>Here's your code quality overview. Let's build something reliable.</p>
             </div>
             <div className="date-chip"><Activity size={15} /> Live workspace preview</div>

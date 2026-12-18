@@ -1,8 +1,9 @@
 
 import api from "./api";
 
-export const registerUser = async (email, password) => {
+export const registerUser = async (fullName, email, password) => {
   const response = await api.post("/auth/register", {
+    full_name: fullName,
     email,
     password,
   });
@@ -11,15 +12,8 @@ export const registerUser = async (email, password) => {
 };
 
 export const loginUser = async (email, password) => {
-  const response = await api.post("/auth/login", {
-    email,
-    password,
-  });
-
-  const { access_token } = response.data;
-
-  localStorage.setItem("access_token", access_token);
-
+  const response = await api.post("/auth/login", { email, password });
+  localStorage.setItem("access_token", response.data.access_token);
   return response.data;
 };
 

@@ -54,7 +54,7 @@ function App() {
     return <Auth onLogin={handleLogin} />;
   }
 
-  return <Dashboard user={user} onLogout={handleLogout} />;
+  return <Dashboard user={user} onLogout={handleLogout} onUserUpdate={setUser} />;
 }
 
 export default App;
