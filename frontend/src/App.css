@@ -1622,33 +1622,31 @@
 }
 
 
-.search-error {
-  position: absolute;
-  top: 100%;
-  right: 65px;
-  z-index: 100;
-  max-width: 320px;
-  margin-top: 8px;
-  padding: 9px 12px;
-  border: 1px solid #70434b;
-  border-radius: 8px;
-  background: #2b1922;
-  color: #ffb4bd;
-  font-size: 12px;
+
+
+
+
+/* Search feedback positioning */
+.search-container {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
-
 .search-error {
   position: absolute;
-  top: 100%;
-  right: 65px;
-  z-index: 100;
-  max-width: 320px;
-  margin-top: 8px;
-  padding: 9px 12px;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1000;
+  width: max-content;
+  max-width: min(320px, 85vw);
+  margin: 0;
+  padding: 10px 12px;
   border: 1px solid #70434b;
   border-radius: 8px;
   background: #2b1922;
   color: #ffb4bd;
   font-size: 12px;
+  line-height: 1.5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
 }

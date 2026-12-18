@@ -214,12 +214,14 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
         <header className="topbar">
           <div className="breadcrumbs"><span>Workspace</span><span>/</span><strong>{activeNav}</strong></div>
           <div className="topbar-actions">
-            <div className="search-box">
-              <Search size={16} />
-              <input value={search} onChange={e => { setSearch(e.target.value); setSearchError("") }} onKeyDown={handleSearch} aria-label="Search dashboard pages and press Enter" placeholder="Search pages, press Enter..." />
-              <kbd>⌘ K</kbd>
+            <div className="search-container">
+              <div className="search-box">
+                <Search size={16} />
+                <input value={search} onChange={e => { setSearch(e.target.value); setSearchError("") }} onKeyDown={handleSearch} aria-label="Search dashboard pages and press Enter" placeholder="Search pages, press Enter..." />
+                <kbd>⌘ K</kbd>
+              </div>
+              {searchError && <p className="search-error" role="alert">{searchError}</p>}
             </div>
-            {searchError && <p className="search-error" role="alert">{searchError}</p>}
             <div className="dashboard-popover-wrap">
               <button className="icon-button" aria-label="Notifications" aria-expanded={showNotifications} onClick={() => { setShowNotifications(!showNotifications); setShowActions(false) }}>
                 <Bell size={18} />
