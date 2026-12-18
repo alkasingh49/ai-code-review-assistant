@@ -14,6 +14,10 @@ import HelpSupport from './HelpSupport'
 import CodeReviewStudio from './CodeReviewStudio'
 
 function Dashboard({ user, onLogout }) {
+  const displayName = user?.email
+    ?.split('@')[0]
+    ?.replace(/[._-]+/g, ' ')
+    ?.replace(/\b\w/g, char => char.toUpperCase()) || 'there'
   const [activeNav, setActiveNav] = useState('Overview')
   const [search, setSearch] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
@@ -213,7 +217,7 @@ function Dashboard({ user, onLogout }) {
           <section className="welcome-row">
             <div>
               <div className="eyebrow"><span className="live-dot" /> YOUR DEVELOPMENT WORKSPACE</div>
-              <h2>Good afternoon, Alka <span className="wave">✦</span></h2>
+              <h2>Good afternoon, {displayName} <span className="wave">✦</span></h2>
               <p>Here's your code quality overview. Let's build something reliable.</p>
             </div>
             <div className="date-chip"><Activity size={15} /> Live workspace preview</div>
