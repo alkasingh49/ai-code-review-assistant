@@ -52,6 +52,8 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
   const [reviewLoading, setReviewLoading] = useState(false)
   const [reviewError, setReviewError] = useState('')
   const [reviewResult, setReviewResult] = useState(null)
+  const [findingSearch, setFindingSearch] = useState('')
+  const [severityFilter, setSeverityFilter] = useState('all')
 
   const handleSearch = (event) => {
     if (event.key !== 'Enter') return
@@ -120,6 +122,30 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
       setReviewLoading(false)
     }
   }
+
+  const liveFindings = (reviewResult?.files || []).flatMap((file) =>
+    (file.findings || []).map((finding, index) => ({
+      ...finding,
+      file: file.filename,
+      id: `${file.filename}-${index}`,
+    }))
+  )
+
+  const filteredFindings = liveFindings.filter((item) => {
+    const query = findingSearch.trim().toLowerCase()
+    const matchesSearch = [
+      item.message,
+      item.title,
+      item.file,
+      item.rule,
+    ].some(value => String(value || '').toLowerCase().includes(query))
+
+    const severity = String(item.severity || 'Info').toLowerCase()
+    const matchesSeverity =
+      severityFilter === 'all' || severity === severityFilter
+
+    return matchesSearch && matchesSeverity
+  })
 
   const navigation = [
     { label: 'Overview', icon: LayoutDashboard },
@@ -412,22 +438,54 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
               </div>
             </div>
 
+            {reviewResult && (
+              <div className="findings-toolbar">
+                <div className="findings-search">
+                  <Search size={16} />
+                  <input
+                    type="text"
+                    value={findingSearch}
+                    onChange={(e) => setFindingSearch(e.target.value)}
+                    placeholder="Search findings, files or rules..."
+                    aria-label="Search code review findings"
+                  />
+                  {findingSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setFindingSearch('')}
+                      aria-label="Clear findings search"
+                    >
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
+
+                <select
+                  value={severityFilter}
+                  onChange={(e) => setSeverityFilter(e.target.value)}
+                  aria-label="Filter findings by severity"
+                >
+                  <option value="all">All severities</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                  <option value="info">Info</option>
+                </select>
+
+                <span className="findings-count">
+                  {filteredFindings.length} of {liveFindings.length} findings
+                </span>
+              </div>
+            )}
+
             {reviewResult ? (
               (() => {
-                const liveFindings = (reviewResult.files || []).flatMap((file) =>
-                  (file.findings || []).map((finding, index) => ({
-                    ...finding,
-                    file: file.filename,
-                    id: `${file.filename}-${index}`,
-                  }))
-                )
-
-                return liveFindings.length ? (
+                return filteredFindings.length ? (
                   <div className="findings-table">
                     <div className="table-head">
                       <span>FINDING</span><span>FILE</span><span>RULE</span><span>SEVERITY</span>
                     </div>
-                    {liveFindings.map((item) => {
+                    {filteredFindings.map((item) => {
                       const severity = String(item.severity || 'Info').toLowerCase()
                       return (
                         <div className="finding-row" key={item.id}>
@@ -447,9 +505,13 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
                   </div>
                 ) : (
                   <div className="activity-empty">
-                    <div className="empty-illustration"><CheckCircle2 size={27} /></div>
-                    <strong>No findings detected</strong>
-                    <p>The reviewed files did not produce any code review findings.</p>
+                    <div className="empty-illustration"><Search size={27} /></div>
+                    <strong>{liveFindings.length ? 'No matching findings' : 'No findings detected'}</strong>
+                    <p>
+                      {liveFindings.length
+                        ? 'Try a different search term or severity filter.'
+                        : 'The reviewed files did not produce any code review findings.'}
+                    </p>
                   </div>
                 )
               })()
