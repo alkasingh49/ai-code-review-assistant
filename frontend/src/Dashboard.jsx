@@ -18,6 +18,14 @@ function Dashboard({ user, onLogout }) {
     ?.split('@')[0]
     ?.replace(/[._-]+/g, ' ')
     ?.replace(/\b\w/g, char => char.toUpperCase()) || 'there'
+  const initials = user?.email
+    ?.split('@')[0]
+    ?.split(/[._-]+/)
+    .filter(Boolean)
+    .map(part => part[0].toUpperCase())
+    .slice(0, 2)
+    .join('') || 'U'
+
   const [activeNav, setActiveNav] = useState('Overview')
   const [search, setSearch] = useState('')
   const [showNotifications, setShowNotifications] = useState(false)
@@ -169,7 +177,7 @@ function Dashboard({ user, onLogout }) {
             <p>Catch issues before they reach production.</p>
           </div>
           <div className="profile">
-            <div className="profile-avatar">AS</div>
+            <div className="profile-avatar">{initials}</div>
             <div className="profile-info"><strong>{user.email}</strong><span>Developer</span></div>
             <button className="profile-logout" onClick={onLogout} aria-label="Log out" title="Log out"><LogOut size={17} /></button>
           </div>
@@ -198,7 +206,7 @@ function Dashboard({ user, onLogout }) {
                 </div>
               )}
             </div>
-            <div className="top-avatar">AS</div>
+            <div className="top-avatar">{initials}</div>
           </div>
         </header>
 
