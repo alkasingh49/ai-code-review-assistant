@@ -22,6 +22,7 @@ def unused_function():
 function CodeReviewStudio({ onReviewComplete }) {
   const [code, setCode] = useState(starterCode);
   const [filename, setFilename] = useState("main.py");
+  const [selectedFiles, setSelectedFiles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -30,6 +31,58 @@ function CodeReviewStudio({ onReviewComplete }) {
   const [fixLoading, setFixLoading] = useState(false);
   const [fixError, setFixError] = useState("");
   const [fixResult, setFixResult] = useState(null);
+
+  const handleFileSelection = async (event) => {
+    const files = Array.from(event.target.files || []);
+
+    if (files.length > 10) {
+      setError("You can select a maximum of 10 Python files.");
+      event.target.value = "";
+      return;
+    }
+
+    const invalidFile = files.find(
+      (file) => !file.name.toLowerCase().endsWith(".py")
+    );
+
+    if (invalidFile) {
+      setError("Only Python (.py) files are supported.");
+      event.target.value = "";
+      return;
+    }
+
+    try {
+      const loadedFiles = await Promise.all(
+        files.map(async (file) => {
+          if (file.size > 50000) {
+            throw new Error(`${file.name} exceeds the 50,000 character limit.`);
+          }
+
+          const source = await file.text();
+
+          if (source.length > 50000) {
+            throw new Error(`${file.name} exceeds the 50,000 character limit.`);
+          }
+
+          if (!source.trim()) {
+            throw new Error(`${file.name} is empty.`);
+          }
+
+          return { filename: file.name, code: source };
+        })
+      );
+
+      setSelectedFiles(loadedFiles);
+      setError("");
+      setResult(null);
+      setFixResult(null);
+    } catch (err) {
+      setSelectedFiles([]);
+      setError(err.message || "Unable to read selected files.");
+    }
+
+    event.target.value = "";
+  };
 
   const analyzeCode = async () => {
     if (!code.trim()) {
@@ -117,6 +170,103 @@ function CodeReviewStudio({ onReviewComplete }) {
     }
   };
 
+  const analyzeMultipleFiles = async () => {
+    if (!selectedFiles.length) {
+      setError("Please select Python files first.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setAiError("");
+    setResult(null);
+    setFixResult(null);
+    onReviewComplete?.(null);
+
+    try {
+      const fileResults = [];
+      const allFindings = [];
+
+      for (const file of selectedFiles) {
+        const [astResponse, securityResponse] = await Promise.all([
+          reviewPythonCode(file.code),
+          reviewCodeSecurity(file.code),
+        ]);
+
+        const astFindings = (astResponse.findings || []).map((item) => ({
+          rule_id: item.rule,
+          severity: item.severity || "LOW",
+          message: item.message,
+          line: item.line,
+          confidence: "MEDIUM",
+          cwe: {},
+          source: "AST Analyzer",
+          filename: file.filename,
+        }));
+
+        const securityFindings = (securityResponse.findings || []).map((item) => ({
+          rule_id: item.rule_id,
+          severity: item.severity || "LOW",
+          message: item.message,
+          line: item.line,
+          confidence: item.confidence,
+          cwe: item.cwe || {},
+          source: "Bandit Security",
+          filename: file.filename,
+        }));
+
+        const findings = [...astFindings, ...securityFindings];
+        allFindings.push(...findings);
+
+        fileResults.push({
+          filename: file.filename,
+          findings,
+          astCount: astFindings.length,
+          securityCount: securityFindings.length,
+        });
+      }
+
+      const completedResult = {
+        findings: allFindings,
+        files: fileResults,
+        astCount: fileResults.reduce((total, file) => total + file.astCount, 0),
+        securityCount: fileResults.reduce((total, file) => total + file.securityCount, 0),
+        fileCount: fileResults.length,
+      };
+
+      setResult(completedResult);
+      onReviewComplete?.(completedResult);
+
+      if (allFindings.length > 0) {
+        setAiLoading(true);
+        try {
+          const explanationData = await explainCodeFindings(allFindings.slice(0, 100));
+          setResult((previous) => ({
+            ...previous,
+            explanations: explanationData.explanations || [],
+          }));
+        } catch (aiErr) {
+          const aiMessage = aiErr.response?.data?.detail;
+          setAiError(
+            typeof aiMessage === "string" && aiMessage.includes("OPENAI_API_KEY")
+              ? "AI explanations are not configured on the backend. Static analysis is complete."
+              : aiMessage || "AI explanations are unavailable. Static analysis results are still available."
+          );
+        } finally {
+          setAiLoading(false);
+        }
+      }
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+        err.message ||
+        "Multi-file review failed. Check your backend connection and try again."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const generateFix = async (finding, index) => {
     setFixLoading(true);
     setFixError("");
@@ -161,6 +311,8 @@ function CodeReviewStudio({ onReviewComplete }) {
     setAiError("");
     setFixError("");
     setFixResult(null);
+    setSelectedFiles([]);
+    onReviewComplete?.(null);
   };
 
   const getSeverityClass = (severity) =>
@@ -189,6 +341,55 @@ function CodeReviewStudio({ onReviewComplete }) {
         <div className="studio-engine">
           <Sparkles size={19}/>
           <div><strong>AI Explainer</strong><span>Actionable guidance</span></div>
+        </div>
+      </section>
+
+      <section className="panel studio-editor-panel multi-file-panel">
+        <div className="panel-heading">
+          <div>
+            <div className="panel-title-icon"><Code2 size={18}/></div>
+            <div>
+              <h3>Multi-file Python Review</h3>
+              <p>Upload up to 10 Python files for combined code quality and security analysis.</p>
+            </div>
+          </div>
+          <span className="beta-tag">BATCH REVIEW</span>
+        </div>
+
+        <div className="multi-file-upload">
+          <input
+            type="file"
+            accept=".py,text/x-python"
+            multiple
+            onChange={handleFileSelection}
+            disabled={loading}
+            aria-label="Select Python files"
+          />
+          <span>Maximum 10 files · 50,000 characters per file</span>
+        </div>
+
+        {selectedFiles.length > 0 && (
+          <div className="multi-file-list">
+            <strong>{selectedFiles.length} file(s) selected</strong>
+            {selectedFiles.map((file) => (
+              <div key={file.filename}>
+                <Code2 size={14}/>
+                <span>{file.filename}</span>
+                <span>{file.code.length.toLocaleString()} characters</span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="studio-actions">
+          <button
+            className="review-button"
+            onClick={analyzeMultipleFiles}
+            disabled={loading || selectedFiles.length === 0}
+          >
+            {loading ? <Loader2 className="studio-spin" size={17}/> : <Play size={17}/>}
+            {loading ? "Analyzing files..." : "Review Selected Files"}
+          </button>
         </div>
       </section>
 
@@ -293,18 +494,21 @@ function CodeReviewStudio({ onReviewComplete }) {
                   <p>{finding.message}</p>
                   <div className="studio-finding-meta">
                     <span>{finding.source}</span>
+                    {finding.filename && <span>File: {finding.filename}</span>}
                     <span>Line {finding.line ?? "N/A"}</span>
                     {finding.confidence && <span>Confidence: {finding.confidence}</span>}
                   </div>
 
-                  <button
-                    className="studio-fix-button"
-                    onClick={() => generateFix(finding, index)}
-                    disabled={fixLoading}
-                  >
-                    {fixLoading ? <Loader2 className="studio-spin" size={15}/> : <Sparkles size={15}/>}
-                    {fixLoading ? "Generating suggestion..." : "Generate Auto-Fix"}
-                  </button>
+                  {!finding.filename && (
+                    <button
+                      className="studio-fix-button"
+                      onClick={() => generateFix(finding, index)}
+                      disabled={fixLoading}
+                    >
+                      {fixLoading ? <Loader2 className="studio-spin" size={15}/> : <Sparkles size={15}/>}
+                      {fixLoading ? "Generating suggestion..." : "Generate Auto-Fix"}
+                    </button>
+                  )}
 
                   {fixResult?.findingIndex === index && (
                     <div className="studio-fix-comparison">

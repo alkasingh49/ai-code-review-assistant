@@ -136,8 +136,8 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
   const pythonFindings = (pythonReviewResult?.findings || []).map((finding, index) => ({
     ...finding,
     rule: finding.rule_id,
-    file: pythonReviewResult.filename || 'Python Source Editor',
-    id: `python-${index}`,
+    file: finding.filename || pythonReviewResult.filename || 'Python Source Editor',
+    id: `python-${finding.filename || pythonReviewResult.filename || 'editor'}-${index}`,
   }))
 
   const liveFindings = [...githubFindings, ...pythonFindings]
@@ -324,7 +324,7 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
             </article>
             <article className="stat-card">
               <div className="stat-top"><span>Files reviewed</span><div className="stat-icon red"><FileCode2 size={19} /></div></div>
-              <div className="stat-value">{(reviewResult?.total_files ?? 0) + (pythonReviewResult ? 1 : 0)}</div>
+              <div className="stat-value">{(reviewResult?.total_files ?? 0) + (pythonReviewResult?.fileCount || (pythonReviewResult ? 1 : 0))}</div>
               <div className="stat-foot neutral"><Lock size={14} /> PR + Python editor</div>
             </article>
             <article className="stat-card">
