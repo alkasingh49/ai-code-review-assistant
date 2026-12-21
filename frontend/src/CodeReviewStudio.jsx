@@ -435,7 +435,7 @@ function CodeReviewStudio({ onReviewComplete }) {
         <div className="studio-actions">
           <button
             className="review-button"
-            onClick={analyzeMultipleFiles}
+            onClick={() => analyzeMultipleFiles()}
             disabled={loading || selectedFiles.length === 0}
           >
             {loading ? <Loader2 className="studio-spin" size={17}/> : <Play size={17}/>}
