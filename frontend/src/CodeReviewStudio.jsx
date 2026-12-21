@@ -26,6 +26,7 @@ function CodeReviewStudio({ onReviewComplete }) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  const [batchError, setBatchError] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState("");
   const [fixLoading, setFixLoading] = useState(false);
@@ -35,13 +36,13 @@ function CodeReviewStudio({ onReviewComplete }) {
   const handleFileSelection = async (event) => {
     const files = Array.from(event.target.files || []);
 
-    setError("");
+    setBatchError("");
     setAiError("");
     setFixError("");
     setFixResult(null);
 
     if (files.length > 10) {
-      setError("You can select a maximum of 10 Python files.");
+      setBatchError("You can select a maximum of 10 Python files.");
       event.target.value = "";
       return;
     }
@@ -51,7 +52,7 @@ function CodeReviewStudio({ onReviewComplete }) {
     );
 
     if (invalidFile) {
-      setError("Only Python (.py) files are supported.");
+      setBatchError("Only Python (.py) files are supported.");
       event.target.value = "";
       return;
     }
@@ -78,12 +79,12 @@ function CodeReviewStudio({ onReviewComplete }) {
       );
 
       setSelectedFiles(loadedFiles);
-      setError("");
+      setBatchError("");
       setResult(null);
       setFixResult(null);
     } catch (err) {
       setSelectedFiles([]);
-      setError(err.message || "Unable to read selected files.");
+      setBatchError(err.message || "Unable to read selected files.");
     }
 
     event.target.value = "";
@@ -101,7 +102,7 @@ function CodeReviewStudio({ onReviewComplete }) {
     }
 
     setLoading(true);
-    setError("");
+    setBatchError("");
     setAiError("");
     setResult(null);
     onReviewComplete?.(null);
@@ -177,7 +178,7 @@ function CodeReviewStudio({ onReviewComplete }) {
 
   const analyzeMultipleFiles = async (filesToAnalyze = selectedFiles) => {
     if (!filesToAnalyze.length) {
-      setError("Please select Python files first.");
+      setBatchError("Please select Python files first.");
       return;
     }
 
@@ -262,7 +263,7 @@ function CodeReviewStudio({ onReviewComplete }) {
         }
       }
     } catch (err) {
-      setError(
+      setBatchError(
         err.response?.data?.detail ||
         err.message ||
         "Multi-file review failed. Check your backend connection and try again."
@@ -357,6 +358,7 @@ function CodeReviewStudio({ onReviewComplete }) {
     setFilename("main.py");
     setResult(null);
     setError("");
+    setBatchError("");
     setAiError("");
     setFixError("");
     setFixResult(null);
@@ -440,6 +442,8 @@ function CodeReviewStudio({ onReviewComplete }) {
             {loading ? "Analyzing files..." : "Review Selected Files"}
           </button>
         </div>
+
+        {batchError && <p className="review-error" role="alert">{batchError}</p>}
       </section>
 
       <section className="panel studio-editor-panel">
