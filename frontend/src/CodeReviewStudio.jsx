@@ -170,8 +170,8 @@ function CodeReviewStudio({ onReviewComplete }) {
     }
   };
 
-  const analyzeMultipleFiles = async () => {
-    if (!selectedFiles.length) {
+  const analyzeMultipleFiles = async (filesToAnalyze = selectedFiles) => {
+    if (!filesToAnalyze.length) {
       setError("Please select Python files first.");
       return;
     }
@@ -187,7 +187,7 @@ function CodeReviewStudio({ onReviewComplete }) {
       const fileResults = [];
       const allFindings = [];
 
-      for (const file of selectedFiles) {
+      for (const file of filesToAnalyze) {
         const [astResponse, securityResponse] = await Promise.all([
           reviewPythonCode(file.code),
           reviewCodeSecurity(file.code),
@@ -231,7 +231,7 @@ function CodeReviewStudio({ onReviewComplete }) {
         files: fileResults,
         astCount: fileResults.reduce((total, file) => total + file.astCount, 0),
         securityCount: fileResults.reduce((total, file) => total + file.securityCount, 0),
-        fileCount: fileResults.length,
+        fileCount: filesToAnalyze.length,
       };
 
       setResult(completedResult);
@@ -273,22 +273,35 @@ function CodeReviewStudio({ onReviewComplete }) {
     setFixResult(null);
 
     try {
-      const response = await fixCodeFinding(code, {
+      const targetFile = finding.filename
+        ? selectedFiles.find((file) => file.filename === finding.filename)
+        : null;
+
+      if (finding.filename && !targetFile) {
+        throw new Error("Could not locate the original file for this finding. Please select the files again.");
+      }
+
+      const sourceCode = targetFile?.code ?? code;
+
+      const response = await fixCodeFinding(sourceCode, {
         rule_id: finding.rule_id,
         severity: finding.severity,
         message: finding.message,
         line: finding.line,
         source: finding.source,
       });
+
       setFixResult({
         findingIndex: index,
+        filename: finding.filename || null,
+        original_code: sourceCode,
         suggested_code: response.suggested_code,
         explanation: response.explanation,
       });
     } catch (err) {
       const detail = err.response?.data?.detail;
       setFixError(
-        detail || "Could not generate an offline code fix. Your original code is unchanged."
+        detail || err.message || "Could not generate a code fix. Your original code is unchanged."
       );
     } finally {
       setFixLoading(false);
@@ -297,8 +310,27 @@ function CodeReviewStudio({ onReviewComplete }) {
 
   const applySuggestedFix = () => {
     if (!fixResult) return;
-    setCode(fixResult.suggested_code);
-    setResult(null);
+
+    if (fixResult.filename) {
+      const updatedFiles = selectedFiles.map((file) =>
+        file.filename === fixResult.filename
+          ? { ...file, code: fixResult.suggested_code }
+          : file
+      );
+
+      setSelectedFiles(updatedFiles);
+      setResult(null);
+      setFixResult(null);
+      setFixError("");
+
+      // Analyze the updated files directly, without relying on asynchronous state.
+      analyzeMultipleFiles(updatedFiles);
+      return;
+    } else {
+      setCode(fixResult.suggested_code);
+      setResult(null);
+    }
+
     setFixResult(null);
     setFixError("");
   };
@@ -499,16 +531,14 @@ function CodeReviewStudio({ onReviewComplete }) {
                     {finding.confidence && <span>Confidence: {finding.confidence}</span>}
                   </div>
 
-                  {!finding.filename && (
-                    <button
-                      className="studio-fix-button"
-                      onClick={() => generateFix(finding, index)}
-                      disabled={fixLoading}
-                    >
-                      {fixLoading ? <Loader2 className="studio-spin" size={15}/> : <Sparkles size={15}/>}
-                      {fixLoading ? "Generating suggestion..." : "Generate Auto-Fix"}
-                    </button>
-                  )}
+                  <button
+                    className="studio-fix-button"
+                    onClick={() => generateFix(finding, index)}
+                    disabled={fixLoading}
+                  >
+                    {fixLoading ? <Loader2 className="studio-spin" size={15}/> : <Sparkles size={15}/>}
+                    {fixLoading ? "Generating suggestion..." : "Generate Auto-Fix"}
+                  </button>
 
                   {fixResult?.findingIndex === index && (
                     <div className="studio-fix-comparison">
@@ -519,7 +549,7 @@ function CodeReviewStudio({ onReviewComplete }) {
                       <div className="studio-comparison-grid">
                         <div>
                           <strong>Original code</strong>
-                          <pre>{code}</pre>
+                          <pre>{fixResult.original_code}</pre>
                         </div>
                         <div>
                           <strong>Suggested code</strong>
@@ -527,7 +557,7 @@ function CodeReviewStudio({ onReviewComplete }) {
                         </div>
                       </div>
                       <button className="studio-apply-button" onClick={applySuggestedFix}>
-                        <CheckCircle2 size={15}/> Apply Fix
+                        <CheckCircle2 size={15}/> {fixResult.filename ? `Apply Fix to ${fixResult.filename}` : "Apply Fix"}
                       </button>
                       <button className="studio-reset" onClick={() => setFixResult(null)}>
                         Reject suggestion
