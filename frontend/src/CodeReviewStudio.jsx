@@ -21,6 +21,7 @@ def unused_function():
 
 function CodeReviewStudio({ onReviewComplete }) {
   const [code, setCode] = useState(starterCode);
+  const [filename, setFilename] = useState("main.py");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -79,7 +80,7 @@ function CodeReviewStudio({ onReviewComplete }) {
         findings,
         astCount: astFindings.length,
         securityCount: securityFindings.length,
-        filename: "Python Source Editor",
+        filename: filename.trim() || "main.py",
       };
 
       setResult(completedResult);
@@ -154,6 +155,7 @@ function CodeReviewStudio({ onReviewComplete }) {
 
   const resetReview = () => {
     setCode(starterCode);
+    setFilename("main.py");
     setResult(null);
     setError("");
     setAiError("");
@@ -200,7 +202,16 @@ function CodeReviewStudio({ onReviewComplete }) {
         </div>
 
         <div className="studio-editor-toolbar">
-          <span><i/> main.py</span>
+          <span>
+            <i/>
+            <input
+              className="studio-filename-input"
+              value={filename}
+              onChange={(event) => setFilename(event.target.value)}
+              placeholder="example.py"
+              aria-label="Python filename"
+            />
+          </span>
           <span>{code.length.toLocaleString()} / 50,000 characters</span>
         </div>
 

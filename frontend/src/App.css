@@ -1717,3 +1717,27 @@
   font-size: 11px;
   white-space: nowrap;
 }
+
+/* Editable Python filename */
+.studio-filename-input {
+  width: 130px;
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  outline: none;
+  background: transparent;
+  color: #d6caff;
+  font: inherit;
+  font-size: 11px;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.studio-filename-input:hover,
+.studio-filename-input:focus {
+  border-color: #8270ed;
+  background: #17243a;
+}
+
+.studio-filename-input::placeholder {
+  color: #8793aa;
+}
