@@ -35,6 +35,11 @@ function CodeReviewStudio({ onReviewComplete }) {
   const handleFileSelection = async (event) => {
     const files = Array.from(event.target.files || []);
 
+    setError("");
+    setAiError("");
+    setFixError("");
+    setFixResult(null);
+
     if (files.length > 10) {
       setError("You can select a maximum of 10 Python files.");
       event.target.value = "";
@@ -311,7 +316,19 @@ function CodeReviewStudio({ onReviewComplete }) {
   const applySuggestedFix = () => {
     if (!fixResult) return;
 
+    setError("");
+    setAiError("");
+
     if (fixResult.filename) {
+      const targetExists = selectedFiles.some(
+        (file) => file.filename === fixResult.filename
+      );
+
+      if (!targetExists) {
+        setFixError("Original file not found. Please select the files again.");
+        return;
+      }
+
       const updatedFiles = selectedFiles.map((file) =>
         file.filename === fixResult.filename
           ? { ...file, code: fixResult.suggested_code }
