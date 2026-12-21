@@ -61,8 +61,84 @@ def explain_code_findings(findings: list[dict]) -> dict:
 
 def suggest_code_fix(source_code: str, finding: dict) -> dict:
     """Generate conservative offline fixes for supported findings."""
-    message = str(finding.get("message", "")).lower()
+    raw_message = str(finding.get("message", ""))
+    message = raw_message.lower()
     rule = str(finding.get("rule", finding.get("rule_id", ""))).lower()
+
+    if "unused-import" in rule or "never used" in message:
+        try:
+            tree = ast.parse(source_code)
+        except SyntaxError:
+            return {
+                "suggested_code": source_code,
+                "explanation": "Source contains a syntax error. No change was made.",
+            }
+
+        line = finding.get("line")
+        parts = raw_message.split("'")
+        name = (
+            parts[1]
+            if len(parts) >= 3 and "imported name" in raw_message.lower()
+            else None
+        )
+
+        if not isinstance(line, int) or not name:
+            return {
+                "suggested_code": source_code,
+                "explanation": "Could not identify the unused import safely. Original code was unchanged.",
+            }
+
+        target = next(
+            (
+                node for node in ast.walk(tree)
+                if isinstance(node, (ast.Import, ast.ImportFrom))
+                and node.lineno == line
+            ),
+            None,
+        )
+
+        if target is None or len(target.names) != 1:
+            return {
+                "suggested_code": source_code,
+                "explanation": "Only standalone single-name imports can be removed safely. Original code was unchanged.",
+            }
+
+        alias = target.names[0]
+        imported_name = alias.asname or (
+            alias.name.split(".")[0]
+            if isinstance(target, ast.Import)
+            else alias.name
+        )
+
+        if imported_name != name:
+            return {
+                "suggested_code": source_code,
+                "explanation": "Finding does not match the import on that line. Original code was unchanged.",
+            }
+
+        lines = source_code.splitlines(keepends=True)
+        index = line - 1
+        if index >= len(lines) or "#" in lines[index]:
+            return {
+                "suggested_code": source_code,
+                "explanation": "Import line could not be verified. Original code was unchanged.",
+            }
+
+        updated_lines = lines[:index] + lines[index + 1:]
+        updated_code = "".join(updated_lines)
+
+        try:
+            ast.parse(updated_code)
+        except SyntaxError:
+            return {
+                "suggested_code": source_code,
+                "explanation": "Removing this import would make the source invalid. No change was made.",
+            }
+
+        return {
+            "suggested_code": updated_code,
+            "explanation": f"Removed unused import '{name}'. Review the updated code before applying it.",
+        }
 
     if "docstring" not in message and "docstring" not in rule:
         return {

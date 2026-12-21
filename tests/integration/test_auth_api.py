@@ -2,6 +2,7 @@ def test_user_registration_success(test_client):
     response = test_client.post(
         "/api/v1/auth/register",
         json={
+            "full_name": "New User",
             "email": "newuser@example.com",
             "password": "StrongPassword123",
         },
@@ -14,7 +15,8 @@ def test_user_registration_success(test_client):
 
 def test_duplicate_registration_returns_409(test_client):
     user_data = {
-        "email": "duplicate@example.com",
+        "full_name": "Duplicate User",
+            "email": "duplicate@example.com",
         "password": "StrongPassword123",
     }
 
@@ -36,6 +38,7 @@ def test_user_login_success(test_client):
     test_client.post(
         "/api/v1/auth/register",
         json={
+            "full_name": "Login User",
             "email": "login@example.com",
             "password": "StrongPassword123",
         },
@@ -44,6 +47,7 @@ def test_user_login_success(test_client):
     response = test_client.post(
         "/api/v1/auth/login",
         json={
+            "full_name": "Login User",
             "email": "login@example.com",
             "password": "StrongPassword123",
         },
@@ -58,6 +62,7 @@ def test_user_login_wrong_password(test_client):
     test_client.post(
         "/api/v1/auth/register",
         json={
+            "full_name": "Wrong Password User",
             "email": "wrongpass@example.com",
             "password": "StrongPassword123",
         },
@@ -66,6 +71,7 @@ def test_user_login_wrong_password(test_client):
     response = test_client.post(
         "/api/v1/auth/login",
         json={
+            "full_name": "Wrong Password User",
             "email": "wrongpass@example.com",
             "password": "WrongPassword123",
         },
@@ -78,6 +84,7 @@ def test_protected_profile_with_valid_token(test_client):
     test_client.post(
         "/api/v1/auth/register",
         json={
+            "full_name": "Profile User",
             "email": "profile@example.com",
             "password": "StrongPassword123",
         },
@@ -86,6 +93,7 @@ def test_protected_profile_with_valid_token(test_client):
     login = test_client.post(
         "/api/v1/auth/login",
         json={
+            "full_name": "Profile User",
             "email": "profile@example.com",
             "password": "StrongPassword123",
         },

@@ -143,3 +143,130 @@ def test_invalid_response_structure_raises_service_error(monkeypatch):
 
     with pytest.raises(AIServiceError, match="AI response has an invalid structure"):
         explain_code_findings([{"rule_id": "B603"}])
+
+
+def test_offline_fixer_adds_function_docstring():
+    from app.ai.code_explainer import suggest_code_fix
+
+    source = "def calculate_total(a, b):\n    return a + b\n"
+
+    result = suggest_code_fix(
+        source,
+        {"rule_id": "missing-docstring", "message": "Function is missing a docstring", "line": 1},
+    )
+
+    assert '"""TODO: Describe what this function does."""' in result["suggested_code"]
+    assert "return a + b" in result["suggested_code"]
+    assert "placeholder docstring" in result["explanation"]
+
+
+def test_offline_fixer_supports_async_function():
+    from app.ai.code_explainer import suggest_code_fix
+
+    source = "async def fetch_data():\n    return None\n"
+
+    result = suggest_code_fix(
+        source,
+        {"rule_id": "missing-docstring", "message": "Missing docstring", "line": 1},
+    )
+
+    assert '"""TODO: Describe what this function does."""' in result["suggested_code"]
+
+
+def test_offline_fixer_leaves_unsupported_findings_unchanged():
+    from app.ai.code_explainer import suggest_code_fix
+
+    source = "import os\n"
+
+    result = suggest_code_fix(
+        source,
+        {"rule_id": "B608", "message": "Possible SQL injection"},
+    )
+
+    assert result["suggested_code"] == source
+    assert "No offline fix is available" in result["explanation"]
+
+
+def test_offline_fixer_does_not_change_syntax_errors():
+    from app.ai.code_explainer import suggest_code_fix
+
+    source = "def broken(:\n    pass\n"
+
+    result = suggest_code_fix(
+        source,
+        {"rule_id": "missing-docstring", "message": "Missing docstring", "line": 1},
+    )
+
+    assert result["suggested_code"] == source
+    assert "syntax error" in result["explanation"]
+
+
+def test_offline_fixer_removes_unused_import():
+    from app.ai.code_explainer import suggest_code_fix
+
+    source = "import os\n\ndef greet():\n    return 'Hello'\n"
+
+    result = suggest_code_fix(
+        source,
+        {
+            "rule": "unused-import",
+            "message": "Imported name 'os' is never used.",
+            "line": 1,
+        },
+    )
+
+    assert "import os" not in result["suggested_code"]
+    assert "def greet():" in result["suggested_code"]
+
+
+def test_offline_fixer_preserves_import_name_case():
+    from app.ai.code_explainer import suggest_code_fix
+
+    source = "from pathlib import Path\n"
+
+    result = suggest_code_fix(
+        source,
+        {
+            "rule": "unused-import",
+            "message": "Imported name 'Path' is never used.",
+            "line": 1,
+        },
+    )
+
+    assert "from pathlib import Path" not in result["suggested_code"]
+
+
+def test_offline_fixer_preserves_multiple_imports():
+    from app.ai.code_explainer import suggest_code_fix
+
+    source = "import os, sys\n"
+
+    result = suggest_code_fix(
+        source,
+        {
+            "rule": "unused-import",
+            "message": "Imported name 'os' is never used.",
+            "line": 1,
+        },
+    )
+
+    assert result["suggested_code"] == source
+    assert "unchanged" in result["explanation"]
+
+
+def test_offline_fixer_preserves_imports_with_inline_comments():
+    from app.ai.code_explainer import suggest_code_fix
+
+    source = "import os  # required for compatibility\n"
+
+    result = suggest_code_fix(
+        source,
+        {
+            "rule": "unused-import",
+            "message": "Imported name 'os' is never used.",
+            "line": 1,
+        },
+    )
+
+    assert result["suggested_code"] == source
+    assert "unchanged" in result["explanation"]

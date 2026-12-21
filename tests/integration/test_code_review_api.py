@@ -2,6 +2,7 @@ def get_auth_headers(test_client):
     test_client.post(
         "/api/v1/auth/register",
         json={
+            "full_name": "Review User",
             "email": "reviewer@example.com",
             "password": "StrongPassword123",
         },
@@ -10,6 +11,7 @@ def get_auth_headers(test_client):
     login = test_client.post(
         "/api/v1/auth/login",
         json={
+            "full_name": "Review User",
             "email": "reviewer@example.com",
             "password": "StrongPassword123",
         },
