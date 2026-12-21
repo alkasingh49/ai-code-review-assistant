@@ -52,6 +52,7 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
   const [reviewLoading, setReviewLoading] = useState(false)
   const [reviewError, setReviewError] = useState('')
   const [reviewResult, setReviewResult] = useState(null)
+  const [pythonReviewResult, setPythonReviewResult] = useState(null)
   const [findingSearch, setFindingSearch] = useState('')
   const [severityFilter, setSeverityFilter] = useState('all')
 
@@ -123,13 +124,24 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
     }
   }
 
-  const liveFindings = (reviewResult?.files || []).flatMap((file) =>
+  const githubFindings = (reviewResult?.files || []).flatMap((file) =>
     (file.findings || []).map((finding, index) => ({
       ...finding,
       file: file.filename,
-      id: `${file.filename}-${index}`,
+      id: `github-${file.filename}-${index}`,
+      source: 'GitHub PR',
     }))
   )
+
+  const pythonFindings = (pythonReviewResult?.findings || []).map((finding, index) => ({
+    ...finding,
+    rule: finding.rule_id,
+    file: pythonReviewResult.filename || 'Python Source Editor',
+    id: `python-${index}`,
+  }))
+
+  const liveFindings = [...githubFindings, ...pythonFindings]
+  const hasAnyReview = Boolean(reviewResult || pythonReviewResult)
 
   const filteredFindings = liveFindings.filter((item) => {
     const query = findingSearch.trim().toLowerCase()
@@ -266,7 +278,7 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
         </header>
 
         {activeNav === 'Code Review' ? (
-          <CodeReviewStudio />
+          <CodeReviewStudio onReviewComplete={setPythonReviewResult} />
         ) : activeNav === 'Security Analysis' ? (
           <SecurityAnalysis />
         ) : activeNav === 'Code Explorer' ? (
@@ -289,7 +301,7 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
           {showNotice && (
             <div className="preview-notice">
               <div className="notice-icon"><Sparkles size={17} /></div>
-              <div><strong>Session workspace</strong><span>Metrics and findings update from the live GitHub PR review you run below.</span></div>
+              <div><strong>Session workspace</strong><span>Metrics and findings update from GitHub PR reviews and Python source analysis.</span></div>
               <button onClick={() => setShowNotice(false)} aria-label="Dismiss"><X size={17} /></button>
             </div>
           )}
@@ -307,18 +319,18 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
             </article>
             <article className="stat-card">
               <div className="stat-top"><span>Findings detected</span><div className="stat-icon orange"><Bug size={19} /></div></div>
-              <div className="stat-value">{reviewResult?.total_findings ?? 0}</div>
-              <div className="stat-foot neutral"><AlertCircle size={14} /> Current PR</div>
+              <div className="stat-value">{liveFindings.length}</div>
+              <div className="stat-foot neutral"><AlertCircle size={14} /> All current reviews</div>
             </article>
             <article className="stat-card">
               <div className="stat-top"><span>Files reviewed</span><div className="stat-icon red"><FileCode2 size={19} /></div></div>
-              <div className="stat-value">{reviewResult?.total_files ?? 0}</div>
-              <div className="stat-foot neutral"><Lock size={14} /> Current PR</div>
+              <div className="stat-value">{(reviewResult?.total_files ?? 0) + (pythonReviewResult ? 1 : 0)}</div>
+              <div className="stat-foot neutral"><Lock size={14} /> PR + Python editor</div>
             </article>
             <article className="stat-card">
               <div className="stat-top"><span>Review status</span><div className="stat-icon green"><CheckCircle2 size={19} /></div></div>
-              <div className="stat-value">{reviewResult ? 'Done' : '—'}</div>
-              <div className="stat-foot success"><CheckCircle2 size={14} /> {reviewResult ? 'Analysis completed' : 'Awaiting a PR'}</div>
+              <div className="stat-value">{hasAnyReview ? 'Done' : '—'}</div>
+              <div className="stat-foot success"><CheckCircle2 size={14} /> {hasAnyReview ? 'Analysis completed' : 'Awaiting a review'}</div>
             </article>
           </section>
 
@@ -431,14 +443,14 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
               <div>
                 <h3>Code review findings</h3>
                 <p>
-                  {reviewResult
-                    ? 'Findings detected in the selected GitHub pull request'
-                    : 'Run a GitHub pull request review to see actual findings'}
+                  {hasAnyReview
+                    ? 'Findings from your GitHub PR and Python source reviews'
+                    : 'Run a GitHub PR review or Python source analysis to see findings'}
                 </p>
               </div>
             </div>
 
-            {reviewResult && (
+            {hasAnyReview && (
               <div className="findings-toolbar">
                 <div className="findings-search">
                   <Search size={16} />
@@ -478,7 +490,7 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
               </div>
             )}
 
-            {reviewResult ? (
+            {hasAnyReview ? (
               (() => {
                 return filteredFindings.length ? (
                   <div className="findings-table">
@@ -519,12 +531,12 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
               <div className="activity-empty">
                 <div className="empty-illustration"><GitBranch size={27} /></div>
                 <strong>No review results yet</strong>
-                <p>Your actual findings will appear here after a PR review.</p>
+                <p>Your findings will appear here after a GitHub PR review or Python source analysis.</p>
               </div>
             )}
 
             <div className="table-footer">
-              <span>{reviewResult ? 'Live GitHub PR review data' : 'Waiting for first review'}</span>
+              <span>{hasAnyReview ? 'Live GitHub PR + Python review data' : 'Waiting for first review'}</span>
               <span>Powered by AST · Bandit · AI</span>
             </div>
           </section>

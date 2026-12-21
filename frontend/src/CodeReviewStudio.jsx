@@ -19,7 +19,7 @@ const starterCode = `def calculate_total(items):
 def unused_function():
     pass`;
 
-function CodeReviewStudio() {
+function CodeReviewStudio({ onReviewComplete }) {
   const [code, setCode] = useState(starterCode);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
@@ -45,6 +45,7 @@ function CodeReviewStudio() {
     setError("");
     setAiError("");
     setResult(null);
+    onReviewComplete?.(null);
 
     try {
       const [astResponse, securityResponse] = await Promise.all([
@@ -74,11 +75,15 @@ function CodeReviewStudio() {
 
       const findings = [...astFindings, ...securityFindings];
 
-      setResult({
+      const completedResult = {
         findings,
         astCount: astFindings.length,
         securityCount: securityFindings.length,
-      });
+        filename: "Python Source Editor",
+      };
+
+      setResult(completedResult);
+      onReviewComplete?.(completedResult);
 
       if (findings.length > 0) {
         setAiLoading(true);
