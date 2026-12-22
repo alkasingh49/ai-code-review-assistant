@@ -84,6 +84,25 @@ def suggest_code_fix(source_code: str, finding: dict) -> dict:
             "requires_manual_review": True,
         }
 
+    if "b105" in rule or "hardcoded password" in message:
+        return {
+            "suggested_code": source_code,
+            "explanation": (
+                "A possible hardcoded credential was detected. "
+                "The original source was preserved because the correct "
+                "configuration and deployment environment must be verified."
+            ),
+            "credential_suggestion": (
+                "Store the credential outside source code using a secret "
+                "manager or environment variable. For example: "
+                "import os; password = os.getenv('APP_PASSWORD'). "
+                "Configure APP_PASSWORD securely in your deployment environment, "
+                "avoid logging it, and rotate any credential already exposed "
+                "in source control."
+            ),
+            "requires_manual_review": True,
+        }
+
     if "unused-import" in rule or "never used" in message:
         try:
             tree = ast.parse(source_code)

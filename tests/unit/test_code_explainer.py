@@ -194,6 +194,26 @@ def test_b608_returns_manual_sql_remediation_without_changing_source():
     assert "original source was preserved" in result["explanation"]
 
 
+
+def test_b105_returns_credential_remediation_without_changing_source():
+    from app.ai.code_explainer import suggest_code_fix
+    from app.schemas.code_review import CodeFixResponse
+
+    source = 'APP_PASSWORD = "example-placeholder"\n'
+
+    result = suggest_code_fix(
+        source,
+        {"rule_id": "B105", "message": "Possible hardcoded password"},
+    )
+
+    response = CodeFixResponse(**result)
+
+    assert response.suggested_code == source
+    assert response.requires_manual_review is True
+    assert "environment variable" in response.credential_suggestion
+    assert "os.getenv" in response.credential_suggestion
+    assert "original source was preserved" in response.explanation
+
 def test_offline_fixer_does_not_change_syntax_errors():
     from app.ai.code_explainer import suggest_code_fix
 

@@ -304,6 +304,7 @@ function CodeReviewStudio({ onReviewComplete }) {
         suggested_code: response.suggested_code,
         explanation: response.explanation,
         sql_suggestion: response.sql_suggestion || null,
+        credential_suggestion: response.credential_suggestion || null,
         requires_manual_review: response.requires_manual_review || false,
       });
     } catch (err) {
@@ -576,6 +577,14 @@ function CodeReviewStudio({ onReviewComplete }) {
                             <p><strong>Manual review required:</strong> Original code has not been modified.</p>
                           )}
                           <p>{fixResult.sql_suggestion}</p>
+                        </div>
+                      )}
+
+                      {fixResult.credential_suggestion && (
+                        <div className="studio-ai-explanation">
+                          <div><ShieldCheck size={15}/> Credential Security Remediation</div>
+                          <p><strong>Manual review required:</strong> Original code has not been modified.</p>
+                          <p>{fixResult.credential_suggestion}</p>
                         </div>
                       )}
 
