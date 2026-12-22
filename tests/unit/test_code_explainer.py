@@ -214,6 +214,34 @@ def test_b105_returns_credential_remediation_without_changing_source():
     assert "os.getenv" in response.credential_suggestion
     assert "original source was preserved" in response.explanation
 
+
+@pytest.mark.parametrize(
+    ("rule_id", "expected_text"),
+    [
+        ("B110", "silently ignoring exceptions"),
+        ("B404", "subprocess is necessary"),
+        ("B603", "shell=True"),
+    ],
+)
+def test_subprocess_and_exception_rules_return_manual_security_guidance(
+    rule_id, expected_text
+):
+    from app.ai.code_explainer import suggest_code_fix
+    from app.schemas.code_review import CodeFixResponse
+
+    source = "def run_task(value):\\n    return value\\n"
+    result = suggest_code_fix(
+        source,
+        {"rule_id": rule_id, "message": "Security finding"},
+    )
+    response = CodeFixResponse(**result)
+
+    assert response.suggested_code == source
+    assert response.requires_manual_review is True
+    assert expected_text in response.security_suggestion
+    assert "Original source was preserved" in response.explanation
+
+
 def test_offline_fixer_does_not_change_syntax_errors():
     from app.ai.code_explainer import suggest_code_fix
 

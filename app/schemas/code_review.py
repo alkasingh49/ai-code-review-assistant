@@ -93,4 +93,5 @@ class CodeFixResponse(BaseModel):
     explanation: str
     sql_suggestion: str | None = None
     credential_suggestion: str | None = None
+    security_suggestion: str | None = None
     requires_manual_review: bool = False

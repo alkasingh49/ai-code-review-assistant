@@ -103,6 +103,41 @@ def suggest_code_fix(source_code: str, finding: dict) -> dict:
             "requires_manual_review": True,
         }
 
+    security_suggestion = None
+
+    if "b110" in rule:
+        security_suggestion = (
+            "Avoid silently ignoring exceptions. Catch the specific expected "
+            "exception, handle it explicitly, and log useful diagnostic "
+            "information without exposing secrets. Re-raise unexpected "
+            "exceptions when the application cannot safely recover."
+        )
+    elif "b404" in rule:
+        security_suggestion = (
+            "Review whether subprocess is necessary. Prefer a standard-library "
+            "alternative when practical. If subprocess is required, keep "
+            "commands controlled by the application and review every call "
+            "site for input validation and safe argument handling."
+        )
+    elif "b603" in rule:
+        security_suggestion = (
+            "Review the subprocess call and validate all externally supplied "
+            "arguments. Pass arguments as a list, avoid shell=True, use a "
+            "controlled executable path, apply a timeout, and check the "
+            "return status. Do not expose sensitive command output in logs."
+        )
+
+    if security_suggestion:
+        return {
+            "suggested_code": source_code,
+            "explanation": (
+                f"Security finding {finding.get('rule_id', finding.get('rule', ''))} "
+                "requires context-specific review. Original source was preserved."
+            ),
+            "security_suggestion": security_suggestion,
+            "requires_manual_review": True,
+        }
+
     if "unused-import" in rule or "never used" in message:
         try:
             tree = ast.parse(source_code)
