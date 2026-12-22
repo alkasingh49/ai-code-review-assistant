@@ -4,6 +4,15 @@ ReviewIQ is a full-stack AI-powered code review platform that helps developers a
 
 It combines static code analysis, security scanning, optional AI-powered explanations, and GitHub integration in one dashboard.
 
+## Live Application
+
+- Frontend: https://ai-code-review-assistant-umber-mu.vercel.app
+- Backend API: https://reviewiq-backend-0t1w.onrender.com
+- API Health: https://reviewiq-backend-0t1w.onrender.com/api/v1/health
+- API Documentation: https://reviewiq-backend-0t1w.onrender.com/docs
+
+Note: The backend runs on Render's free instance and may take a short time to wake up after inactivity.
+
 
 ## Application Screenshots
 
@@ -117,7 +126,6 @@ ai-code-review-assistant/
 │   ├── core/
 │   ├── db/
 │   ├── integrations/
-│   ├── models/
 │   ├── schemas/
 │   └── main.py
 │
@@ -377,7 +385,7 @@ http://127.0.0.1:8000/docs
 Run backend tests:
 
 ```bash
-pytest -q --ignore=tests/integration
+pytest -q
 ```
 
 Run code quality checks:
@@ -386,10 +394,11 @@ Run code quality checks:
 ruff check .
 ```
 
-Check frontend production build:
+Run frontend lint:
 
 ```bash
 cd frontend
+npm run lint
 npm run build
 ```
 
