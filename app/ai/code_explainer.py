@@ -65,6 +65,25 @@ def suggest_code_fix(source_code: str, finding: dict) -> dict:
     message = raw_message.lower()
     rule = str(finding.get("rule", finding.get("rule_id", ""))).lower()
 
+    if "b608" in rule or "sql injection" in message:
+        return {
+            "suggested_code": source_code,
+            "explanation": (
+                "Potential SQL injection detected. The original source was "
+                "preserved because the database driver and query execution "
+                "context must be verified before changing SQL code."
+            ),
+            "sql_suggestion": (
+                "Use a parameterized query instead of concatenating user input "
+                "into SQL. For example, with a DB-API driver: "
+                "cursor.execute(\"SELECT * FROM users WHERE name = ?\", "
+                "(username,)). The placeholder may differ by database driver "
+                "(for example, %s or named parameters). Verify your driver's "
+                "documentation and test the query."
+            ),
+            "requires_manual_review": True,
+        }
+
     if "unused-import" in rule or "never used" in message:
         try:
             tree = ast.parse(source_code)

@@ -303,6 +303,8 @@ function CodeReviewStudio({ onReviewComplete }) {
         original_code: sourceCode,
         suggested_code: response.suggested_code,
         explanation: response.explanation,
+        sql_suggestion: response.sql_suggestion || null,
+        requires_manual_review: response.requires_manual_review || false,
       });
     } catch (err) {
       const detail = err.response?.data?.detail;
@@ -567,19 +569,33 @@ function CodeReviewStudio({ onReviewComplete }) {
                         <div><Sparkles size={15}/> Suggested improvement</div>
                         <p>{fixResult.explanation}</p>
                       </div>
-                      <div className="studio-comparison-grid">
-                        <div>
-                          <strong>Original code</strong>
-                          <pre>{fixResult.original_code}</pre>
+                      {fixResult.sql_suggestion && (
+                        <div className="studio-ai-explanation">
+                          <div><ShieldCheck size={15}/> SQL Security Remediation</div>
+                          {fixResult.requires_manual_review && (
+                            <p><strong>Manual review required:</strong> Original code has not been modified.</p>
+                          )}
+                          <p>{fixResult.sql_suggestion}</p>
                         </div>
-                        <div>
-                          <strong>Suggested code</strong>
-                          <pre>{fixResult.suggested_code}</pre>
-                        </div>
-                      </div>
-                      <button className="studio-apply-button" onClick={applySuggestedFix}>
-                        <CheckCircle2 size={15}/> {fixResult.filename ? `Apply Fix to ${fixResult.filename}` : "Apply Fix"}
-                      </button>
+                      )}
+
+                      {!fixResult.requires_manual_review && (
+                        <>
+                          <div className="studio-comparison-grid">
+                            <div>
+                              <strong>Original code</strong>
+                              <pre>{fixResult.original_code}</pre>
+                            </div>
+                            <div>
+                              <strong>Suggested code</strong>
+                              <pre>{fixResult.suggested_code}</pre>
+                            </div>
+                          </div>
+                          <button className="studio-apply-button" onClick={applySuggestedFix}>
+                            <CheckCircle2 size={15}/> {fixResult.filename ? `Apply Fix to ${fixResult.filename}` : "Apply Fix"}
+                          </button>
+                        </>
+                      )}
                       <button className="studio-reset" onClick={() => setFixResult(null)}>
                         Reject suggestion
                       </button>

@@ -173,10 +173,14 @@ def test_offline_fixer_supports_async_function():
     assert '"""TODO: Describe what this function does."""' in result["suggested_code"]
 
 
-def test_offline_fixer_leaves_unsupported_findings_unchanged():
+def test_b608_returns_manual_sql_remediation_without_changing_source():
     from app.ai.code_explainer import suggest_code_fix
 
-    source = "import os\n"
+    source = (
+        "def authenticate_user(username):\\n"
+        "    query = \"SELECT * FROM users WHERE name = '\" + username\\n"
+        "    return query\\n"
+    )
 
     result = suggest_code_fix(
         source,
@@ -184,7 +188,10 @@ def test_offline_fixer_leaves_unsupported_findings_unchanged():
     )
 
     assert result["suggested_code"] == source
-    assert "No offline fix is available" in result["explanation"]
+    assert result["requires_manual_review"] is True
+    assert "parameterized query" in result["sql_suggestion"]
+    assert "driver" in result["sql_suggestion"]
+    assert "original source was preserved" in result["explanation"]
 
 
 def test_offline_fixer_does_not_change_syntax_errors():
