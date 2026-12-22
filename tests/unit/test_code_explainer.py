@@ -221,6 +221,7 @@ def test_b105_returns_credential_remediation_without_changing_source():
         ("B110", "silently ignoring exceptions"),
         ("B404", "subprocess is necessary"),
         ("B603", "shell=True"),
+        ("B607", "absolute path"),
     ],
 )
 def test_subprocess_and_exception_rules_return_manual_security_guidance(

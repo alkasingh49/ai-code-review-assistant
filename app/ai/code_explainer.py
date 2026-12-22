@@ -127,6 +127,14 @@ def suggest_code_fix(source_code: str, finding: dict) -> dict:
             "return status. Do not expose sensitive command output in logs."
         )
 
+    elif "b607" in rule:
+        security_suggestion = (
+            "Avoid relying on a partial executable path. Use a verified "
+            "absolute path for the executable, or resolve it through a "
+            "trusted configuration. Validate the executable location, "
+            "restrict who can modify it, and review the process arguments."
+        )
+
     if security_suggestion:
         return {
             "suggested_code": source_code,
