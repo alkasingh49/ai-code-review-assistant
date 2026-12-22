@@ -411,6 +411,8 @@ npm run build
 | Frontend production build | Successful |
 | Backend health endpoint | HTTP 200 (previously verified) |
 | Protected endpoint without authentication | HTTP 401 (previously verified) |
+| Live GitHub PR integration | Passed — 1 Python file reviewed, 2 findings detected |
+| PR quality detection | Passed — unused import and missing docstring detected |
 
 These are the latest locally verified results; results may differ after code changes.
 
