@@ -46,7 +46,9 @@ It combines static code analysis, security scanning, optional AI-powered explana
 - AI functionality is optional.
 
 ### 5. Auto-Fix
-- Provides a conservative rule-based fix for supported missing-docstring findings.
+- Supports conservative offline fixes for missing function docstrings and unused imports.
+- Provides manual security-remediation guidance for Bandit findings B105, B110, B404, B603, B607, and B608.
+- Security-sensitive findings preserve the original source and require manual review.
 - Does not automatically rewrite arbitrary code or guarantee semantic correctness.
 
 ### 6. Dashboard
@@ -395,12 +397,11 @@ npm run build
 
 | Check | Result |
 |---|---|
-| Backend unit tests | 42 passed |
-| Ruff | All checks passed |
+| Backend test suite | 81 passed, 3 warnings |
+| Frontend lint | 0 warnings, 0 errors |
 | Frontend production build | Successful |
-| Backend health endpoint | HTTP 200 |
-| Protected endpoint without authentication | HTTP 401 |
-| Git diff whitespace check | Passed |
+| Backend health endpoint | HTTP 200 (previously verified) |
+| Protected endpoint without authentication | HTTP 401 (previously verified) |
 
 These are the latest locally verified results; results may differ after code changes.
 
@@ -418,7 +419,8 @@ These are the latest locally verified results; results may differ after code cha
 - AI explanations require an OpenAI API key.
 - GitHub PR review requires a valid GitHub token.
 - GitHub PR analysis currently displays findings but does not publish review comments.
-- Auto-fix supports only a limited missing-docstring case.
+- Offline automatic fixes are limited to supported missing-docstring and unused-import findings.
+- Security remediation guidance is advisory and requires manual review; it does not automatically rewrite security-sensitive code.
 - Redis is present in configuration but application-level Redis functionality is not implemented.
 - The current analysis focuses on Python source code.
 

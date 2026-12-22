@@ -26,18 +26,23 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
     .map(part => part[0].toUpperCase())
     .join('') || 'U'
 
-  const [currentHour, setCurrentHour] = useState(new Date().getHours())
+  const [currentHour, setCurrentHour] = useState(null)
 
   useEffect(() => {
-    const timer = setInterval(() => setCurrentHour(new Date().getHours()), 60000)
+    const updateCurrentHour = () => setCurrentHour(new Date().getHours())
+
+    updateCurrentHour()
+    const timer = setInterval(updateCurrentHour, 60000)
     return () => clearInterval(timer)
   }, [])
 
-  const greeting = currentHour < 12
-    ? 'Good morning'
-    : currentHour < 17
-      ? 'Good afternoon'
-      : 'Good evening'
+  const greeting = currentHour === null
+    ? 'Hello'
+    : currentHour < 12
+      ? 'Good morning'
+      : currentHour < 17
+        ? 'Good afternoon'
+        : 'Good evening'
 
   const [activeNav, setActiveNav] = useState('Overview')
   const [search, setSearch] = useState('')
